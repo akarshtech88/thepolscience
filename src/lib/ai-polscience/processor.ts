@@ -133,7 +133,12 @@ async function atomicDecrementUserPack(
 export async function processSubmission(
   payload: Payload,
   submissionId: string | number,
-  options?: { userPackId?: string | number | null; isDailyQuestion?: boolean },
+  options?: {
+    userPackId?: string | number | null;
+    isDailyQuestion?: boolean;
+    inlineFileBuffer?: Buffer;
+    inlineFileMimeType?: string;
+  },
 ): Promise<void> {
   let didClaimSlot = false;
   try {
@@ -214,10 +219,10 @@ export async function processSubmission(
       return;
     }
 
-    let fileBuffer: Buffer | undefined;
-    let fileMimeType: string | undefined;
+    let fileBuffer: Buffer | undefined = options?.inlineFileBuffer;
+    let fileMimeType: string | undefined = options?.inlineFileMimeType;
 
-    if (existing.mode === "upload" && existing.file) {
+    if (!fileBuffer && existing.mode === "upload" && existing.file) {
       const mediaDoc =
         typeof existing.file === "object"
           ? existing.file
@@ -227,7 +232,13 @@ export async function processSubmission(
               overrideAccess: true,
             });
 
-      if (mediaDoc?.filename) {
+      if (mediaDoc?.url && /^https?:\/\//i.test(mediaDoc.url)) {
+        const res = await fetch(mediaDoc.url);
+        if (res.ok) {
+          fileBuffer = Buffer.from(await res.arrayBuffer());
+          fileMimeType = mediaDoc.mimeType || "application/pdf";
+        }
+      } else if (mediaDoc?.filename) {
         const fs = await import("fs/promises");
         const path = await import("path");
         const filePath = path.resolve(process.cwd(), "media", mediaDoc.filename);

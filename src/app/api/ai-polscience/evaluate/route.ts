@@ -169,6 +169,8 @@ export async function POST(req: NextRequest) {
     const maxPdfPages = Number(process.env.MAX_PDF_PAGES || 4);
 
     let mediaId: number | undefined;
+    let inlineFileBuffer: Buffer | undefined;
+    let inlineFileMimeType: string | undefined;
 
     if (mode === "upload") {
       if (!(fileEntry instanceof File) || fileEntry.size === 0) {
@@ -214,21 +216,33 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const mediaDoc = await payload.create({
-        collection: "media",
-        overrideAccess: true,
-        data: {
-          alt: `Answer sheet by ${user.email}`,
-        },
-        file: {
-          data: buffer,
-          mimetype: fileEntry.type,
-          name: fileEntry.name || "answer-sheet",
-          size: fileEntry.size,
-        },
-      });
+      inlineFileBuffer = buffer;
+      inlineFileMimeType = fileEntry.type;
 
-      mediaId = mediaDoc.id;
+      try {
+        const mediaDoc = await payload.create({
+          collection: "media",
+          overrideAccess: true,
+          data: {
+            alt: `Answer sheet by ${user.email}`,
+          },
+          file: {
+            data: buffer,
+            mimetype: fileEntry.type,
+            name: fileEntry.name || "answer-sheet",
+            size: fileEntry.size,
+          },
+        });
+
+        mediaId = mediaDoc.id;
+      } catch (mediaErr) {
+        // On serverless platforms with read-only disk (e.g. Vercel without R2),
+        // continue evaluation using the in-memory file buffer.
+        console.warn(
+          "Media disk upload skipped (read-only filesystem):",
+          mediaErr instanceof Error ? mediaErr.message : mediaErr,
+        );
+      }
     } else if (!answerText) {
       return NextResponse.json(
         { error: "Please write your answer before submitting." },
@@ -258,6 +272,8 @@ export async function POST(req: NextRequest) {
       await processSubmission(payload, submission.id, {
         userPackId,
         isDailyQuestion,
+        inlineFileBuffer,
+        inlineFileMimeType,
       });
     });
 
