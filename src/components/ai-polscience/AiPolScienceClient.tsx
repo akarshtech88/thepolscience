@@ -1,0 +1,1542 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Award,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  FileUp,
+  Lightbulb,
+  Loader2,
+  Lock,
+  LogOut,
+  PenLine,
+  Play,
+  ShieldCheck,
+  Sparkles,
+  UploadCloud,
+  User as UserIcon,
+  X,
+} from "lucide-react";
+import { gsap } from "@/lib/gsap";
+import type {
+  ActiveUserPackSummary,
+  AiPolScienceHubContent,
+  EvaluationResult,
+  PublicAnswerQuestion,
+  PublicAnswerTopic,
+  PublicDailyScheduleItem,
+  PublicPackItem,
+} from "@/lib/ai-polscience/types";
+import type { NavbarUser } from "@/components/Navbar";
+import { ClassNotesPricingModal } from "@/components/ClassNotesPricingModal";
+
+function AgencyArrow({ className = "h-3 w-3" }: { className?: string }) {
+  return (
+    <span className={`relative block overflow-hidden ${className}`}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        className={`absolute inset-0 transition-transform duration-300 ease-out group-hover/btn:translate-x-full group-hover/btn:-translate-y-full ${className}`}
+      >
+        <path
+          d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        className={`absolute inset-0 -translate-x-full translate-y-full transition-transform duration-300 ease-out group-hover/btn:translate-x-0 group-hover/btn:translate-y-0 ${className}`}
+      >
+        <path
+          d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+type ProgramView =
+  | "hub"
+  | "daily-answer-writing"
+  | "complete-coverage"
+  | "gs-daily";
+
+function formatScheduleDate(dateStr: string) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return {
+    dayMonthYear: dt.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+    weekday: dt.toLocaleDateString("en-IN", {
+      weekday: "long",
+      timeZone: "UTC",
+    }),
+  };
+}
+
+interface AiPolScienceClientProps {
+  user: NavbarUser;
+  topics: PublicAnswerTopic[];
+  dailySchedules: PublicDailyScheduleItem[];
+  packs: PublicPackItem[];
+  activeUserPack: ActiveUserPackSummary | null;
+  activeUserPacks?: ActiveUserPackSummary[];
+  maxFileMb: number;
+  maxPdfPages: number;
+  hubContent: AiPolScienceHubContent;
+}
+
+export function AiPolScienceClient({
+  user,
+  topics,
+  dailySchedules,
+  packs,
+  activeUserPack,
+  activeUserPacks,
+  maxFileMb,
+  maxPdfPages,
+  hubContent,
+}: AiPolScienceClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const programParam = searchParams.get("program");
+
+  const initialView: ProgramView =
+    programParam === "daily-answer-writing" ||
+    programParam === "complete-coverage" ||
+    programParam === "gs-daily"
+      ? programParam
+      : "hub";
+
+  const [view, setView] = useState<ProgramView>(initialView);
+  const programmeSchedules = dailySchedules.filter((s) =>
+    view === "gs-daily"
+      ? s.programme === "gs-daily"
+      : s.programme === "daily-answer-writing",
+  );
+  const [dateIdx, setDateIdx] = useState(
+    Math.max(0, programmeSchedules.length - 1),
+  );
+
+  // Complete PSIR Coverage cascading Topic -> Question state
+  const [selectedTopicId, setSelectedTopicId] = useState("");
+  const [selectedQuestionId, setSelectedQuestionId] = useState("");
+  const [topicMenuOpen, setTopicMenuOpen] = useState(false);
+  const [questionMenuOpen, setQuestionMenuOpen] = useState(false);
+
+  const [inputMode, setInputMode] = useState<"upload" | "type">("upload");
+  const [answerText, setAnswerText] = useState("");
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState<string | null>(
+    null,
+  );
+
+  const [evaluating, setEvaluating] = useState(false);
+  const [evalError, setEvalError] = useState<string | null>(null);
+  const [result, setResult] = useState<EvaluationResult | null>(null);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const [manualReviewRequested, setManualReviewRequested] = useState(false);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [pricingOpen, setPricingOpen] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  const menuIconRef = useRef<HTMLSpanElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (
+      programParam === "daily-answer-writing" ||
+      programParam === "complete-coverage" ||
+      programParam === "gs-daily"
+    ) {
+      setView(programParam);
+    } else {
+      setView("hub");
+    }
+  }, [programParam]);
+
+  useEffect(() => {
+    if (!menuIconRef.current) return;
+    const tween = gsap.to(menuIconRef.current, {
+      rotation: 360,
+      duration: 8,
+      repeat: -1,
+      ease: "none",
+    });
+    return () => {
+      tween.kill();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen || !sidebarRef.current) return;
+    gsap.fromTo(
+      sidebarRef.current,
+      { x: -300, opacity: 0.6 },
+      { x: 0, opacity: 1, duration: 0.38, ease: "power3.out" },
+    );
+  }, [sidebarOpen]);
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const ctx = gsap.context(() => {
+      if (view === "hub") {
+        const header = stage.querySelector("[data-hub-header]");
+        const hubCards = stage.querySelectorAll("[data-hub-card]");
+        if (header) {
+          gsap.fromTo(
+            header,
+            { y: 14, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.45,
+              ease: "power2.out",
+              clearProps: "transform,opacity",
+            },
+          );
+        }
+        if (hubCards.length > 0) {
+          gsap.fromTo(
+            hubCards,
+            { y: 24, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.5,
+              stagger: 0.1,
+              delay: 0.08,
+              ease: "power3.out",
+              clearProps: "transform,opacity",
+            },
+          );
+        }
+      } else {
+        gsap.fromTo(
+          stage,
+          { y: 14, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.45,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+          },
+        );
+      }
+    }, stage);
+    return () => ctx.revert();
+  }, [view]);
+
+  useEffect(() => {
+    if (!result || !reportRef.current) return;
+    gsap.fromTo(
+      reportRef.current.children,
+      { y: 18, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.45, stagger: 0.08, ease: "power3.out" },
+    );
+  }, [result]);
+
+  useEffect(() => {
+    return () => {
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const stopPolling = () => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  const navigateProgram = (nextView: ProgramView) => {
+    stopPolling();
+    setEvaluating(false);
+    setView(nextView);
+    setResult(null);
+    setSubmissionId(null);
+    setManualReviewRequested(false);
+    setReviewLoading(false);
+    setEvalError(null);
+    setUploadedFile(null);
+    setUploadedFileName(null);
+    setUploadedPreviewUrl(null);
+    setAnswerText("");
+    const nextSchedules = dailySchedules.filter((s) =>
+      nextView === "gs-daily"
+        ? s.programme === "gs-daily"
+        : s.programme === "daily-answer-writing",
+    );
+    setDateIdx(Math.max(0, nextSchedules.length - 1));
+    if (nextView === "hub") {
+      router.push("/ai-polscience", { scroll: false });
+    } else {
+      router.push(`/ai-polscience?program=${nextView}`, { scroll: false });
+    }
+  };
+
+  const psirTopics = topics.filter((t) => t.track === "psir");
+  const selectedTopic = psirTopics.find((t) => t.id === selectedTopicId);
+  const selectedCoverageQ = selectedTopic?.questions.find(
+    (q) => q.id === selectedQuestionId,
+  );
+
+  const safeDateIdx =
+    programmeSchedules.length > 0
+      ? Math.min(dateIdx, programmeSchedules.length - 1)
+      : 0;
+  const activeSchedule = programmeSchedules[safeDateIdx] ?? null;
+
+  const activeQuestionObj: PublicAnswerQuestion | null =
+    view === "complete-coverage"
+      ? (selectedCoverageQ ?? null)
+      : (activeSchedule?.question ?? null);
+
+  const activeQuestion = activeQuestionObj?.questionText ?? "";
+  const activePaper = activeQuestionObj?.paper ?? "";
+  const activeMaxMarks = activeQuestionObj?.maxMarks ?? 15;
+  const activeWordLimit = activeQuestionObj?.wordLimit ?? 250;
+  const activeMarksLabel = activeQuestionObj
+    ? `${activeQuestionObj.maxMarks} Marks · ${activeQuestionObj.wordLimit} Words`
+    : "";
+  const activeVideoUrl =
+    view === "complete-coverage" ? null : (activeSchedule?.videoUrl ?? null);
+
+  const coverageUnlocked =
+    view === "complete-coverage"
+      ? Boolean(selectedCoverageQ)
+      : Boolean(activeQuestionObj);
+
+  const allActivePacks: ActiveUserPackSummary[] =
+    activeUserPacks && activeUserPacks.length > 0
+      ? activeUserPacks
+      : activeUserPack
+        ? [activeUserPack]
+        : [];
+
+  const programmeEligiblePacks: ActiveUserPackSummary[] =
+    view === "complete-coverage"
+      ? allActivePacks.filter(
+          (p) => p.kind === "pay_per_question" || p.kind === "daily_programme",
+        )
+      : view === "daily-answer-writing" || view === "gs-daily"
+        ? allActivePacks.filter((p) => p.kind === "daily_programme")
+        : allActivePacks;
+
+  const programmeActivePack: ActiveUserPackSummary | null =
+    programmeEligiblePacks[0] ?? null;
+
+  const programmeTotalRemaining = programmeEligiblePacks.reduce(
+    (sum, p) => sum + p.questionsRemaining,
+    0,
+  );
+
+  const profilePlanLabel =
+    allActivePacks.length > 0
+      ? allActivePacks.map((p) => p.packName).join(", ")
+      : user.plan === "pro"
+        ? "Pro Pack"
+        : "Free";
+
+  const wordCount = answerText.trim()
+    ? answerText.trim().split(/\s+/).length
+    : 0;
+
+  const displayName = user.name || user.email.split("@")[0] || "Aspirant";
+  const initial = displayName.charAt(0).toUpperCase();
+  const formattedJoined = user.createdAt
+    ? new Date(user.createdAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "Member";
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setEvalError(null);
+
+    const allowedTypes = [
+      "application/pdf",
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/webp",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadedFile(null);
+      setUploadedFileName(null);
+      setUploadedPreviewUrl(null);
+      setEvalError("Only PDF, JPG, PNG, or WEBP files are allowed.");
+      e.target.value = "";
+      return;
+    }
+
+    const maxBytes = maxFileMb * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setUploadedFile(null);
+      setUploadedFileName(null);
+      setUploadedPreviewUrl(null);
+      setEvalError(`File size exceeds the ${maxFileMb} MB limit.`);
+      e.target.value = "";
+      return;
+    }
+
+    if (file.type === "application/pdf") {
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        const buf = await file.arrayBuffer();
+        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        const pageCount = doc.numPages;
+        await doc.cleanup();
+
+        if (pageCount > maxPdfPages) {
+          setUploadedFile(null);
+          setUploadedFileName(null);
+          setUploadedPreviewUrl(null);
+          setEvalError(
+            `PDF has ${pageCount} pages. Maximum allowed is ${maxPdfPages} pages.`,
+          );
+          e.target.value = "";
+          return;
+        }
+      } catch {
+        setUploadedFile(null);
+        setUploadedFileName(null);
+        setUploadedPreviewUrl(null);
+        setEvalError("Could not read PDF file. Please upload a valid PDF.");
+        e.target.value = "";
+        return;
+      }
+    }
+
+    setUploadedFile(file);
+    setUploadedFileName(file.name);
+    if (file.type.startsWith("image/")) {
+      setUploadedPreviewUrl(URL.createObjectURL(file));
+    } else {
+      setUploadedPreviewUrl(null);
+    }
+  };
+
+  const handleEvaluate = async () => {
+    setEvalError(null);
+    if (!activeQuestionObj?.id || !activeQuestion.trim()) {
+      setEvalError("Please select a topic and question first.");
+      return;
+    }
+    if (inputMode === "type" && !answerText.trim()) {
+      setEvalError("Please write your answer or switch to PDF/Photo upload.");
+      return;
+    }
+    if (inputMode === "upload" && !uploadedFile) {
+      setEvalError("Please upload your handwritten answer sheet PDF or image.");
+      return;
+    }
+
+    const track = view === "gs-daily" ? "gs2" : "psir";
+    const fd = new FormData();
+    fd.append("track", track);
+    fd.append("questionId", activeQuestionObj.id);
+    fd.append("mode", inputMode);
+    if (inputMode === "upload" && uploadedFile) {
+      fd.append("file", uploadedFile);
+    } else {
+      fd.append("answerText", answerText);
+    }
+
+    stopPolling();
+    setSubmissionId(null);
+    setManualReviewRequested(false);
+
+    try {
+      setEvaluating(true);
+      const res = await fetch("/api/ai-polscience/evaluate", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+
+      if (res.status === 402) {
+        setEvalError(data?.error || "No active pack");
+        setPricingOpen(true);
+        setEvaluating(false);
+        return;
+      }
+
+      if (!res.ok) {
+        setEvalError(data?.error || "Evaluation failed.");
+        setEvaluating(false);
+        return;
+      }
+
+      const createdId = data?.submissionId as string | undefined;
+      if (!createdId) {
+        setEvalError("Unexpected response from evaluation server.");
+        setEvaluating(false);
+        return;
+      }
+
+      setSubmissionId(createdId);
+
+      const pollOnce = async () => {
+        try {
+          const pollRes = await fetch(
+            `/api/ai-polscience/evaluate/${createdId}`,
+            { cache: "no-store" },
+          );
+          const pollData = await pollRes.json();
+          if (!pollRes.ok) {
+            stopPolling();
+            setEvalError(pollData?.error || "Failed to fetch evaluation status.");
+            setEvaluating(false);
+            return;
+          }
+
+          if (pollData.status === "evaluated" && pollData.result) {
+            stopPolling();
+            setResult(pollData.result);
+            setManualReviewRequested(Boolean(pollData.manualReviewRequested));
+            setEvaluating(false);
+            router.refresh();
+          } else if (pollData.status === "failed") {
+            stopPolling();
+            setEvalError(
+              pollData.errorMessage ||
+                "Evaluation failed. No question credit was deducted.",
+            );
+            setEvaluating(false);
+          } else if (pollData.status === "pending" && pollData.errorMessage) {
+            // e.g. daily limit message: keep polling or show notice
+            setEvalError(pollData.errorMessage);
+          }
+        } catch {
+          // transient network error while polling; keep trying
+        }
+      };
+
+      pollTimerRef.current = setInterval(pollOnce, 3000);
+    } catch {
+      setEvalError("Unable to reach evaluation server.");
+      setEvaluating(false);
+    }
+  };
+
+  const handleRequestManualReview = async () => {
+    if (!submissionId || manualReviewRequested || reviewLoading) return;
+    setEvalError(null);
+    try {
+      setReviewLoading(true);
+      const res = await fetch(`/api/ai-polscience/evaluate/${submissionId}`, {
+        method: "PATCH",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEvalError(data?.error || "Could not request manual review.");
+        return;
+      }
+      setManualReviewRequested(true);
+    } catch {
+      setEvalError("Unable to reach server for manual review request.");
+    } finally {
+      setReviewLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  };
+
+  return (
+    <div className="relative min-h-screen pb-24 text-[#0F172A]">
+      {/* PolScience Top App Bar */}
+      <div className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/75 backdrop-blur-2xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="relative h-9 w-9 overflow-hidden rounded-full border border-slate-200 bg-[#EFF6FF]">
+              <Image
+                src="/images/shashank-avatar.png"
+                alt="Shashank Tyagi"
+                fill
+                sizes="72px"
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+            <div className="leading-none">
+              <span className="block text-xs font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
+                POLSCIENCE
+              </span>
+              <span className="mt-1 block text-[10px] font-medium text-slate-500">
+                AI PolScience Studio
+              </span>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/resources"
+              className="hidden items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#0F2A56] shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-white sm:inline-flex"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Study Desk</span>
+            </Link>
+
+            <Link
+              href="/#current-tracker"
+              className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-emerald-50 sm:inline-flex"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+              </span>
+              <span>Current Tracker</span>
+            </Link>
+
+            <div
+              onMouseEnter={() => setProfileOpen(true)}
+              onMouseLeave={() => setProfileOpen(false)}
+              className="relative"
+            >
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 p-1 pr-3 shadow-xs transition-all hover:border-[#0F2A56]/30 hover:bg-white"
+              >
+                <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
+                  {user.avatarUrl && !imgError ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.avatarUrl}
+                      alt={displayName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgError(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initial
+                  )}
+                  <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full border border-white bg-emerald-500" />
+                </span>
+                <span className="hidden max-w-[110px] truncate text-xs font-semibold text-[#0F2A56] md:inline">
+                  {displayName}
+                </span>
+              </Link>
+
+              {profileOpen && (
+                <div className="absolute top-full right-0 z-50 w-72 pt-2">
+                  <div className="rounded-[22px] border border-white/90 bg-white/95 p-4 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
+                    <div className="flex items-center gap-3 border-b border-slate-200/70 pb-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-sm font-bold text-white">
+                        {user.avatarUrl && !imgError ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={user.avatarUrl}
+                            alt={displayName}
+                            referrerPolicy="no-referrer"
+                            onError={() => setImgError(true)}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          initial
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[#0F172A]">
+                          {displayName}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500">
+                          {user.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 space-y-2 text-xs text-slate-600">
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-[#0F2A56]" />
+                          Joined
+                        </span>
+                        <span className="font-mono text-[11px] font-medium text-[#0F172A]">
+                          {formattedJoined}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                          Plan
+                        </span>
+                        <span className="max-w-[140px] truncate rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0F2A56] uppercase">
+                          {profilePlanLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-col gap-1 border-t border-slate-200/70 pt-3">
+                      <Link
+                        href="/profile"
+                        className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#0F2A56] hover:bg-slate-100/80"
+                      >
+                        <UserIcon className="h-3.5 w-3.5" />
+                        <span>User Profile</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Stage */}
+      <div
+        ref={stageRef}
+        className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8"
+      >
+        {view === "hub" ? (
+          /* ================= VIEW 1: AI POLSCIENCE HUB ================= */
+          <div>
+            <header data-hub-header className="mx-auto max-w-3xl text-center">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-[0.16em] text-[#0F2A56] uppercase">
+                <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
+                {hubContent.eyebrow}
+              </span>
+              <h1 className="mt-2.5 font-heading text-3xl leading-[1.1] font-normal tracking-[-0.025em] text-[#0F172A] sm:text-5xl">
+                {hubContent.heading}
+              </h1>
+              <p className="mt-3 text-sm text-slate-600 sm:text-base">
+                {hubContent.description}
+              </p>
+            </header>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {/* Card 1: PSIR Daily Answer Writing */}
+              <article
+                data-hub-card
+                className="group/btn flex flex-col justify-between rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-[background-color,box-shadow] duration-300 hover:bg-white hover:shadow-[0_22px_50px_rgba(15,23,42,0.1)]"
+              >
+                <div>
+                  <span className="inline-block rounded-full bg-[#0F2A56] px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
+                    {hubContent.dailyBadge}
+                  </span>
+                  <h2 className="mt-4 font-heading text-2xl font-semibold text-[#0F172A]">
+                    {hubContent.dailyTitle}
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    {hubContent.dailyDescription}
+                  </p>
+                  <div className="mt-4 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-3.5 py-2.5">
+                    <p className="font-mono text-[9.5px] font-bold text-[#0F2A56] uppercase">
+                      {hubContent.dailyBatchLabel}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">
+                      {hubContent.dailyBatchDates}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigateProgram("daily-answer-writing")}
+                  className="mt-6 inline-flex w-full cursor-pointer items-center justify-between rounded-full bg-[#0F2A56] p-1.5 pl-4 text-xs font-semibold text-white transition-colors hover:bg-[#163A75]"
+                >
+                  <span>{hubContent.dailyCtaLabel}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0F2A56]">
+                    <AgencyArrow />
+                  </span>
+                </button>
+              </article>
+
+              {/* Card 2: Complete PSIR Coverage */}
+              <article
+                data-hub-card
+                className="group/btn flex flex-col justify-between rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-[background-color,box-shadow] duration-300 hover:bg-white hover:shadow-[0_22px_50px_rgba(15,23,42,0.1)]"
+              >
+                <div>
+                  <span className="inline-block rounded-full bg-[#0F766E] px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
+                    {hubContent.coverageBadge}
+                  </span>
+                  <h2 className="mt-4 font-heading text-2xl font-semibold text-[#0F172A]">
+                    {hubContent.coverageTitle}
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    {hubContent.coverageDescription}
+                  </p>
+                  <ul className="mt-4 space-y-1.5 text-xs text-slate-600">
+                    <li>• {hubContent.coverageBullet1}</li>
+                    <li>• {hubContent.coverageBullet2}</li>
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigateProgram("complete-coverage")}
+                  className="mt-6 inline-flex w-full cursor-pointer items-center justify-between rounded-full border border-[#0F2A56]/20 bg-white p-1.5 pl-4 text-xs font-semibold text-[#0F2A56] transition-colors hover:border-[#0F2A56]"
+                >
+                  <span>{hubContent.coverageCtaLabel}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                    <AgencyArrow />
+                  </span>
+                </button>
+              </article>
+
+              {/* Card 3: GS Paper 2 Daily Answer Writing */}
+              <article
+                data-hub-card
+                className="group/btn flex flex-col justify-between rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-[background-color,box-shadow] duration-300 hover:bg-white hover:shadow-[0_22px_50px_rgba(15,23,42,0.1)]"
+              >
+                <div>
+                  <span className="inline-block rounded-full bg-[#EFF6FF] px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#0F2A56] uppercase">
+                    {hubContent.gsBadge}
+                  </span>
+                  <h2 className="mt-4 font-heading text-2xl font-semibold text-[#0F172A]">
+                    {hubContent.gsTitle}
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    {hubContent.gsDescription}
+                  </p>
+                  <ul className="mt-4 space-y-1.5 text-xs text-slate-600">
+                    <li>• {hubContent.gsBullet1}</li>
+                    <li>• {hubContent.gsBullet2}</li>
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigateProgram("gs-daily")}
+                  className="mt-6 inline-flex w-full cursor-pointer items-center justify-between rounded-full bg-[#0F766E] p-1.5 pl-4 text-xs font-semibold text-white transition-colors hover:bg-[#0D625B]"
+                >
+                  <span>{hubContent.gsCtaLabel}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0F766E]">
+                    <AgencyArrow />
+                  </span>
+                </button>
+              </article>
+            </div>
+          </div>
+        ) : (
+          /* ================= VIEW 2: SUB-DETAIL STUDIO (Daily OR Complete Coverage) ================= */
+          <div>
+            {/* Sub-Detail Top Bar */}
+            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-900/10 pb-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigateProgram("hub")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#0F2A56] hover:bg-white"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>All Programmes</span>
+                </button>
+                <h1 className="font-heading text-2xl font-semibold text-[#0F172A] sm:text-3xl">
+                  {view === "complete-coverage"
+                    ? "Complete PSIR Coverage"
+                    : view === "gs-daily"
+                      ? "GS Daily Answer Writing"
+                      : "Daily Answer Writing"}
+                </h1>
+              </div>
+
+              <div className="flex flex-col items-end gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPricingOpen(true)}
+                  className="group/btn inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0F2A56] p-1 pl-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#163A75]"
+                >
+                  <span>
+                    {programmeEligiblePacks.length > 0
+                      ? `${programmeTotalRemaining} questions left`
+                      : "See Packs / Unlock"}
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0F2A56]">
+                    <AgencyArrow />
+                  </span>
+                </button>
+                {programmeActivePack && (
+                  <span className="font-mono text-[10px] text-slate-500">
+                    {programmeEligiblePacks.length > 1
+                      ? `${programmeEligiblePacks.length} active packs · Next Exp `
+                      : `${programmeActivePack.packName} · `}
+                    {programmeActivePack.expiresAt
+                      ? `${programmeEligiblePacks.length > 1 ? "" : "Exp "}${new Date(programmeActivePack.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                      : "Active"}
+                  </span>
+                )}
+              </div>
+            </header>
+
+            <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left Pane: Date Stepper OR Cascading Topic/Question Selector + Prompt */}
+              <div className="space-y-5 lg:col-span-5">
+                {view === "complete-coverage" ? (
+                  <div className="rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
+                    <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F766E] uppercase">
+                      Step 1 · Select Topic &amp; Question
+                    </span>
+
+                    <div className="mt-4 space-y-4">
+                      {/* Custom Frosted-Glass Topic Dropdown */}
+                      <div className="relative">
+                        <span className="mb-1.5 block font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                          Topic
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTopicMenuOpen((o) => !o);
+                            setQuestionMenuOpen(false);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 text-left text-xs font-semibold text-[#0F172A] shadow-2xs transition-all hover:border-[#0F2A56]/35 hover:bg-white"
+                        >
+                          <span className="truncate">
+                            {selectedTopic?.label || "Select a topic"}
+                          </span>
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className={[
+                              "h-4 w-4 shrink-0 text-[#0F2A56] transition-transform duration-200",
+                              topicMenuOpen ? "rotate-180" : "rotate-0",
+                            ].join(" ")}
+                          >
+                            <path
+                              d="M4.5 6.25L8 9.75L11.5 6.25"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+
+                        {topicMenuOpen && (
+                          <div className="absolute right-0 left-0 z-30 mt-2 rounded-2xl border border-white/85 bg-white/95 p-1.5 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
+                            {psirTopics.map((t) => {
+                              const active = selectedTopicId === t.id;
+                              return (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedTopicId(t.id);
+                                    setSelectedQuestionId("");
+                                    setResult(null);
+                                    setTopicMenuOpen(false);
+                                  }}
+                                  className={[
+                                    "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-colors",
+                                    active
+                                      ? "bg-[#0F2A56] text-white"
+                                      : "text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0F2A56]",
+                                  ].join(" ")}
+                                >
+                                  <span>{t.label}</span>
+                                  <span
+                                    className={[
+                                      "font-mono text-[10px]",
+                                      active ? "text-sky-200" : "text-slate-400",
+                                    ].join(" ")}
+                                  >
+                                    {t.questions.length} Qs
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Custom Frosted-Glass Question Dropdown */}
+                      <div className="relative">
+                        <span className="mb-1.5 block font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                          Question
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!selectedTopic}
+                          onClick={() => {
+                            setQuestionMenuOpen((o) => !o);
+                            setTopicMenuOpen(false);
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 text-left text-xs font-semibold text-[#0F172A] shadow-2xs transition-all hover:border-[#0F2A56]/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <span className="truncate">
+                            {selectedCoverageQ?.questionText ||
+                              (selectedTopic
+                                ? "Choose a question"
+                                : "Select a topic first")}
+                          </span>
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className={[
+                              "h-4 w-4 shrink-0 text-[#0F2A56] transition-transform duration-200",
+                              questionMenuOpen ? "rotate-180" : "rotate-0",
+                            ].join(" ")}
+                          >
+                            <path
+                              d="M4.5 6.25L8 9.75L11.5 6.25"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+
+                        {questionMenuOpen && selectedTopic && (
+                          <div className="absolute right-0 left-0 z-30 mt-2 space-y-1 rounded-2xl border border-white/85 bg-white/95 p-1.5 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
+                            {selectedTopic.questions.map((q) => {
+                              const active = selectedQuestionId === q.id;
+                              return (
+                                <button
+                                  key={q.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedQuestionId(q.id);
+                                    setResult(null);
+                                    setQuestionMenuOpen(false);
+                                  }}
+                                  className={[
+                                    "flex w-full cursor-pointer flex-col rounded-xl px-3.5 py-2.5 text-left transition-colors",
+                                    active
+                                      ? "bg-[#0F2A56] text-white"
+                                      : "text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0F2A56]",
+                                  ].join(" ")}
+                                >
+                                  <span className="text-xs font-semibold leading-snug">
+                                    {q.questionText}
+                                  </span>
+                                  <span
+                                    className={[
+                                      "mt-1 font-mono text-[10px]",
+                                      active ? "text-sky-200" : "text-slate-400",
+                                    ].join(" ")}
+                                  >
+                                    {q.paper} · {q.maxMarks} Marks · {q.wordLimit} Words
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {selectedCoverageQ ? (
+                      <div className="mt-5 border-t border-slate-200/70 pt-4">
+                        <blockquote className="font-heading text-lg leading-snug text-[#0F172A]">
+                          “{selectedCoverageQ.questionText}”
+                        </blockquote>
+                        <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px] text-slate-500">
+                          <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1 font-semibold text-[#0F2A56]">
+                            {selectedCoverageQ.paper}
+                          </span>
+                          <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1">
+                            {selectedCoverageQ.maxMarks} Marks ·{" "}
+                            {selectedCoverageQ.wordLimit} Words
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-5 rounded-2xl bg-[#F8FAFC] p-3.5 text-xs text-slate-500">
+                        Select a topic and question above to unlock answer
+                        submission.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
+                    {/* Clean Date Stepper */}
+                    {programmeSchedules.length > 0 && activeSchedule ? (
+                      <>
+                        <div className="mb-5 flex items-center justify-between border-b border-slate-200/70 pb-4">
+                          <button
+                            type="button"
+                            disabled={safeDateIdx <= 0}
+                            onClick={() => {
+                              setDateIdx((d) => Math.max(0, d - 1));
+                              setResult(null);
+                            }}
+                            aria-label="Previous date"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+
+                          <div className="text-center">
+                            <p className="font-heading text-lg font-semibold text-[#0F172A]">
+                              {formatScheduleDate(activeSchedule.date).dayMonthYear}
+                            </p>
+                            <p className="font-mono text-[10px] tracking-wider text-[#0F766E] uppercase">
+                              {formatScheduleDate(activeSchedule.date).weekday} ·{" "}
+                              {activeSchedule.qNo}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={safeDateIdx >= programmeSchedules.length - 1}
+                            onClick={() => {
+                              setDateIdx((d) =>
+                                Math.min(programmeSchedules.length - 1, d + 1),
+                              );
+                              setResult(null);
+                            }}
+                            aria-label="Next date"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <blockquote className="font-heading text-xl leading-snug font-normal text-[#0F172A]">
+                          “{activeQuestion}”
+                        </blockquote>
+
+                        <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-200/70 pt-4 font-mono text-[10.5px] text-slate-500">
+                          <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1 font-semibold text-[#0F2A56]">
+                            {activePaper}
+                          </span>
+                          <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1">
+                            {activeMarksLabel}
+                          </span>
+                          <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1">
+                            Max {maxPdfPages} Pages · {maxFileMb} MB
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-sm text-slate-500">
+                        No scheduled question is available for today yet.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Mentor Video Breakdown Card (hidden if videoUrl is empty) */}
+                {activeVideoUrl && (
+                  <a
+                    href={activeVideoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group/btn flex items-center justify-between rounded-[22px] border border-white/85 bg-white/75 p-4 shadow-2xs backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:bg-white"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2A56] text-white">
+                        <Play className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="text-xs font-semibold text-[#0F172A]">
+                          Shashank Sir’s Question Breakdown
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Watch approach &amp; thinker framing
+                        </p>
+                      </div>
+                    </div>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EEF2F7] text-[#0F2A56]">
+                      <AgencyArrow />
+                    </span>
+                  </a>
+                )}
+              </div>
+
+              {/* Right Pane: Submission Canvas + Evaluation Scorecard */}
+              <div className="space-y-6 lg:col-span-7">
+                {!coverageUnlocked ? (
+                  <div className="flex min-h-[340px] flex-col items-center justify-center rounded-[28px] border border-white/85 bg-white/60 p-8 text-center backdrop-blur-2xl">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#0F2A56]">
+                      <Lock className="h-5 w-5" />
+                    </span>
+                    <h2 className="mt-4 font-heading text-xl font-semibold text-[#0F172A]">
+                      Select a Topic &amp; Question
+                    </h2>
+                    <p className="mt-1.5 max-w-sm text-xs text-slate-500">
+                      Pick a topic and question on the left to unlock answer
+                      sheet upload and AI evaluation.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                      <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F2A56] uppercase">
+                        Submit Answer Sheet
+                      </span>
+
+                      <div className="inline-flex rounded-xl border border-slate-200 bg-[#EEF2F7] p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setInputMode("upload")}
+                          className={[
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold",
+                            inputMode === "upload"
+                              ? "bg-white text-[#0F2A56] shadow-2xs"
+                              : "text-slate-600",
+                          ].join(" ")}
+                        >
+                          <FileUp className="h-3 w-3" />
+                          <span>PDF / Photo</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInputMode("type")}
+                          className={[
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold",
+                            inputMode === "type"
+                              ? "bg-white text-[#0F2A56] shadow-2xs"
+                              : "text-slate-600",
+                          ].join(" ")}
+                        >
+                          <PenLine className="h-3 w-3" />
+                          <span>Type</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {inputMode === "upload" ? (
+                      <label className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#0F2A56]/25 bg-[#F8FAFC]/80 p-6 text-center transition-colors hover:border-[#0F2A56]/50 hover:bg-white">
+                        <input
+                          type="file"
+                          accept="application/pdf,image/*"
+                          onChange={handleFileChange}
+                          className="hidden"
+                        />
+                        {uploadedPreviewUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={uploadedPreviewUrl}
+                            alt="Answer sheet preview"
+                            className="max-h-36 rounded-xl object-contain shadow-xs"
+                          />
+                        ) : (
+                          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                            <UploadCloud className="h-5 w-5" />
+                          </span>
+                        )}
+                        <p className="mt-3 text-xs font-semibold text-[#0F172A]">
+                          {uploadedFileName
+                            ? `Selected: ${uploadedFileName}`
+                            : "Drop handwritten answer PDF or image here, or browse"}
+                        </p>
+                      </label>
+                    ) : (
+                      <div>
+                        <textarea
+                          rows={8}
+                          value={answerText}
+                          onChange={(e) => setAnswerText(e.target.value)}
+                          placeholder="Write your introduction, scholar-substantiated arguments, contemporary Indian linkage, and conclusion..."
+                          className="w-full rounded-2xl border border-slate-200/90 bg-white/95 p-4 text-sm leading-relaxed text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F2A56] focus:outline-none"
+                        />
+                        <div className="mt-2 flex justify-between font-mono text-[11px] text-slate-500">
+                          <span>Words: {wordCount} / {activeWordLimit}</span>
+                          <span>{activeMaxMarks} Marks</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {evalError && (
+                      <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                        {evalError}
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={evaluating}
+                      onClick={handleEvaluate}
+                      className="group/btn mt-5 flex w-full cursor-pointer items-center justify-between rounded-full bg-[#0F2A56] p-1.5 pl-5 text-xs font-semibold text-white shadow-[0_10px_24px_rgba(15,42,86,0.22)] transition-all hover:bg-[#163A75] disabled:opacity-60"
+                    >
+                      <span>
+                        {evaluating
+                          ? "Evaluating Answer..."
+                          : "Evaluate with AI PolScience"}
+                      </span>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0F2A56]">
+                        {evaluating ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <AgencyArrow />
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {result && (
+                  <div ref={reportRef} className="space-y-5">
+                    <div className="rounded-[28px] border border-white/85 bg-white/85 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.07)] backdrop-blur-2xl">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold tracking-wider text-[#0F766E] uppercase">
+                            <Award className="h-3.5 w-3.5" />
+                            {result.band}
+                          </span>
+                          <div className="mt-1 flex items-baseline gap-2">
+                            <span className="font-heading text-4xl font-semibold text-[#0F2A56]">
+                              {result.score}
+                            </span>
+                            <span className="font-mono text-sm text-slate-500">
+                              / {result.maxMarks} Marks
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-right font-mono text-[11px] text-slate-500">
+                          <p>{result.wordCount} words</p>
+                          <p className="mt-0.5 uppercase">
+                            {result.poweredBy === "gemini"
+                              ? "Gemini AI Examiner"
+                              : "PSIR Rubric Engine"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 space-y-3 border-t border-slate-200/70 pt-4">
+                        {result.dimensions.map((d) => {
+                          const pct = Math.min(100, (d.score / d.max) * 100);
+                          return (
+                            <div key={d.label}>
+                              <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A]">
+                                <span>{d.label}</span>
+                                <span className="font-mono text-[11px] text-[#0F2A56]">
+                                  {d.score} / {d.max}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                                <div
+                                  style={{ width: `${pct}%` }}
+                                  className="h-full rounded-full bg-[#0F2A56]"
+                                />
+                              </div>
+                              <p className="mt-1 text-[11px] text-slate-500">
+                                {d.note}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                      <div className="rounded-[24px] border border-white/85 bg-white/85 p-5 backdrop-blur-2xl">
+                        <p className="font-mono text-[10.5px] font-bold tracking-wider text-[#0F2A56] uppercase">
+                          Examiner Margin Notes
+                        </p>
+                        <div className="mt-3 space-y-2.5">
+                          {result.marginNotes.map((note, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2.5 rounded-2xl bg-[#F8FAFC] p-3 text-xs text-slate-700"
+                            >
+                              {note.type === "strength" && (
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                              )}
+                              {note.type === "gap" && (
+                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                              )}
+                              {note.type === "tip" && (
+                                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#0F2A56]" />
+                              )}
+                              <div>
+                                <span className="font-bold text-[#0F172A]">
+                                  {note.section}:{" "}
+                                </span>
+                                <span>{note.comment}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="rounded-[24px] border border-white/85 bg-white/85 p-5 backdrop-blur-2xl">
+                        <p className="font-mono text-[10.5px] font-bold tracking-wider text-[#0F766E] uppercase">
+                          Topper Benchmark &amp; Model Flow
+                        </p>
+                        <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                          {result.topperBenchmark.topperHighlight}
+                        </p>
+                        <ul className="mt-3 space-y-1.5 border-t border-slate-200/70 pt-3 text-xs text-slate-700">
+                          {result.topperBenchmark.modelStructure.map((s) => (
+                            <li key={s} className="flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F2A56]" />
+                              <span>{s}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {submissionId && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/85 bg-white/85 px-5 py-4 backdrop-blur-2xl">
+                        <p className="text-xs text-slate-600">
+                          {manualReviewRequested
+                            ? "Your answer has been flagged for mentor manual review."
+                            : "Need a human mentor to double-check this evaluation?"}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={manualReviewRequested || reviewLoading}
+                          onClick={handleRequestManualReview}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#0F2A56]/20 bg-white px-4 py-2 text-xs font-semibold text-[#0F2A56] transition-colors hover:bg-[#0F2A56] hover:text-white disabled:cursor-default disabled:border-emerald-200 disabled:bg-emerald-50 disabled:text-emerald-700"
+                        >
+                          {manualReviewRequested
+                            ? "Manual Review Requested"
+                            : reviewLoading
+                              ? "Requesting..."
+                              : "Request manual review"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Pricing Packs Modal */}
+      <ClassNotesPricingModal
+        open={pricingOpen}
+        onClose={() => setPricingOpen(false)}
+        packs={packs}
+        activeUserPacks={allActivePacks}
+        onPurchased={() => router.refresh()}
+      />
+
+      {/* Left-Center Rotating Menu Trigger */}
+      <button
+        type="button"
+        onClick={() => setSidebarOpen((s) => !s)}
+        aria-label="Open study dashboard sidebar"
+        className="fixed top-1/2 left-4 z-40 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/85 bg-[#0F2A56] text-white shadow-[0_12px_30px_rgba(15,42,86,0.3)] backdrop-blur-xl transition-transform hover:scale-105"
+      >
+        <span
+          ref={menuIconRef}
+          className="inline-flex items-center justify-center"
+        >
+          <Compass className="h-5 w-5" />
+        </span>
+      </button>
+
+      {/* Dashboard Sidebar */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-50 bg-slate-900/20 backdrop-blur-[4px]"
+        >
+          <aside
+            ref={sidebarRef}
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-72 flex-col justify-between border-r border-white/80 bg-white/90 p-5 shadow-[16px_0_50px_rgba(15,23,42,0.14)] backdrop-blur-2xl"
+          >
+            <div>
+              <div className="flex items-center justify-between border-b border-slate-200/80 pb-4">
+                <span className="text-xs font-bold tracking-wider text-[#0F2A56] uppercase">
+                  POLSCIENCE APP
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-1.5">
+                <Link
+                  href="/resources"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <BookOpen className="h-4 w-4 text-[#0F2A56]" />
+                  <span>Study Desk (Books &amp; PYQs)</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigateProgram("hub");
+                    setSidebarOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-[#0F2A56] px-3 py-2.5 text-left text-xs font-semibold text-white"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>AI PolScience Programmes</span>
+                </button>
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <UserIcon className="h-4 w-4 text-[#0F2A56]" />
+                  <span>User Profile</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-3.5">
+              <p className="truncate text-xs font-semibold text-[#0F172A]">
+                {displayName}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">
+                {user.email}
+              </p>
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

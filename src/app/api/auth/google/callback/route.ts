@@ -1,0 +1,111 @@
+import crypto from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { getPayload } from "payload";
+import config from "@/payload.config";
+
+export async function GET(req: NextRequest) {
+  const code = req.nextUrl.searchParams.get("code");
+  const stateParam = req.nextUrl.searchParams.get("state");
+  const nextPath = stateParam ? decodeURIComponent(stateParam) : "/resources";
+  const origin = req.nextUrl.origin;
+
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+  if (!code || !clientId || !clientSecret) {
+    return NextResponse.redirect(new URL("/?auth=error", origin));
+  }
+
+  try {
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: `${origin}/api/auth/google/callback`,
+        grant_type: "authorization_code",
+      }),
+    });
+
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || !tokenData.access_token) {
+      return NextResponse.redirect(new URL("/?auth=error", origin));
+    }
+
+    const userInfoRes = await fetch(
+      "https://www.googleapis.com/oauth2/v2/userinfo",
+      {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      },
+    );
+    const profile = await userInfoRes.json();
+    const email = String(profile?.email ?? "")
+      .trim()
+      .toLowerCase();
+
+    if (!email) {
+      return NextResponse.redirect(new URL("/?auth=error", origin));
+    }
+
+    const payloadConfig = await config;
+    const payload = await getPayload({ config: payloadConfig });
+
+    const existing = await payload.find({
+      collection: "users",
+      where: { email: { equals: email } },
+      limit: 1,
+    });
+
+    const tempPassword = crypto.randomBytes(24).toString("hex");
+
+    if (existing.docs.length === 0) {
+      await payload.create({
+        collection: "users",
+        data: {
+          email,
+          password: tempPassword,
+          name: profile?.name || email.split("@")[0],
+          avatarUrl: profile?.picture || "",
+          role: "student",
+          authProvider: "google",
+          plan: "free",
+        },
+      });
+    } else {
+      await payload.update({
+        collection: "users",
+        id: existing.docs[0].id,
+        data: {
+          password: tempPassword,
+          name: existing.docs[0].name || profile?.name,
+          avatarUrl: profile?.picture || existing.docs[0].avatarUrl,
+        },
+      });
+    }
+
+    const loginResult = await payload.login({
+      collection: "users",
+      data: { email, password: tempPassword },
+    });
+
+    const safeNext = nextPath.startsWith("/") ? nextPath : "/resources";
+    const response = NextResponse.redirect(new URL(safeNext, origin));
+
+    if (loginResult.token) {
+      response.cookies.set("payload-token", loginResult.token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+    }
+
+    return response;
+  } catch (err) {
+    console.error("Google OAuth callback error:", err);
+    return NextResponse.redirect(new URL("/?auth=error", origin));
+  }
+}

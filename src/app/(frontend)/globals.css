@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-heading: var(--font-heading);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  /* PolScience Brand Theme Tokens */
+  --color-brand: #0f2a56;
+  --color-brand-hover: #163a75;
+  --color-brand-soft: #eff6ff;
+  --color-brand-teal: #0f766e;
+  --color-surface: #f8fafc;
+  --color-ink: #0f172a;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: var(--color-brand);
+    color: var(--color-surface);
+  }
+}
