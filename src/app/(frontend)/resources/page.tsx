@@ -7,6 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ResourcesDetailClient } from "@/components/resources/ResourcesDetailClient";
 import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
+// import { PolSciencePageLoader } from "@/components/PolSciencePageLoader";
 import { getCachedResourcesPage } from "@/lib/server/publicCache";
 
 export default async function ResourcesPage() {
@@ -46,13 +47,7 @@ export default async function ResourcesPage() {
   // Logged-in SaaS App Shell (No homepage Navbar or Footer)
   return (
     <div className="min-h-screen text-[#0F172A]">
-      <Suspense
-        fallback={
-          <div className="mx-auto max-w-7xl px-6 pt-20 pb-20 text-sm text-slate-500">
-            Loading Study Desk...
-          </div>
-        }
-      >
+      <Suspense fallback={null}>
         <ResourcesDetailClient user={navUser} tracksData={tracksData} />
       </Suspense>
     </div>

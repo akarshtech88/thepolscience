@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { LifeBuoy, Mail } from "lucide-react";
 
 type ResourceTab = "psir" | "ugc" | "gs2";
 
@@ -40,30 +41,22 @@ function AgencyArrow({ className = "h-3 w-3" }: { className?: string }) {
   );
 }
 
-const learningTracks: { label: string; href: string; tab?: ResourceTab }[] = [
-  { label: "PSIR Optional", href: "#author-courses", tab: "psir" },
-  { label: "UGC NET / JRF", href: "#author-courses", tab: "ugc" },
-  { label: "GS Paper 2 · Polity", href: "#author-courses", tab: "gs2" },
-  { label: "AI PolScience", href: "#assistant" },
-  { label: "Current Tracker", href: "#current-tracker" },
+const learningTracks: { label: string; href: string }[] = [
+  { label: "PSIR Optional", href: "/resources?track=psir&subtab=notes" },
+  { label: "UGC NET / JRF", href: "/resources?track=ugc&subtab=notes" },
+  { label: "GS Paper 2 · Polity", href: "/resources?track=gs2&subtab=notes" },
+  { label: "AI PolScience", href: "/ai-polscience" },
+  { label: "Current Tracker", href: "/resources?track=gs2&subtab=notes" },
 ];
 
-const resourceLinks = [
-  { label: "8 Year PSIR PYQs", href: "#author-courses", tab: "psir" as const },
-  { label: "PSIR Basic Kit", href: "#author-courses", tab: "psir" as const },
-  { label: "PSIR Quote Kit", href: "#author-courses", tab: "psir" as const },
-  { label: "Unitwise Weightage", href: "#author-courses", tab: "psir" as const },
+const resourceLinks: { label: string; href: string }[] = [
+  { label: "8 Year PSIR PYQs", href: "/resources?track=psir&subtab=pyqs" },
+  { label: "PSIR Basic Kit", href: "/resources?track=psir&subtab=notes" },
+  { label: "PSIR Quote Kit", href: "/resources?track=psir&subtab=notes" },
+  { label: "Class Notes", href: "/resources?track=psir&subtab=class-notes" },
 ];
 
-const deskLinks = [
-  { label: "Toppers & Stories", href: "#stories", external: false },
-  {
-    label: "IR Current Affairs",
-    href: "https://www.youtube.com/watch?v=oe-8wh9CLrM&list=PLpuxPG4TUOR73q3EkkBu6eaJwDfiqp9tJ",
-    external: true,
-  },
-  { label: "Admin Studio", href: "/admin", external: false },
-];
+const CONTACT_EMAIL = "support@thepolscience.com";
 
 export function Footer() {
   const handleTabSelect = (tab?: ResourceTab) => {
@@ -119,8 +112,7 @@ export function Footer() {
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
-                href="#author-courses"
-                onClick={() => handleTabSelect("psir")}
+                href="/resources?track=psir&subtab=notes"
                 className="group/btn inline-flex items-center gap-2 rounded-full border border-[#0F2A56]/20 bg-white/80 p-1 pl-4 text-xs font-semibold text-[#0F2A56] shadow-2xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56] hover:bg-white"
               >
                 <span>Start Learning</span>
@@ -147,7 +139,6 @@ export function Footer() {
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      onClick={() => handleTabSelect(item.tab)}
                       className="text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
                     >
                       {item.label}
@@ -166,7 +157,6 @@ export function Footer() {
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      onClick={() => handleTabSelect(item.tab)}
                       className="text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
                     >
                       {item.label}
@@ -178,31 +168,27 @@ export function Footer() {
 
             <div>
               <h3 className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F2A56]/75 uppercase">
-                Desk
+                Contact Us
               </h3>
-              <ul className="mt-4 space-y-2.5">
-                {deskLinks.map((item) => (
-                  <li key={item.label}>
-                    {item.external ? (
-                      <a
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
-                      >
-                        {item.label}
-                      </a>
-                    ) : (
-                      <Link
-                        href={item.href}
-                        className="text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
-                      >
-                        {item.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-4 space-y-2.5">
+                <p className="text-xs leading-relaxed text-slate-600">
+                  For student queries &amp; course support:
+                </p>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}?subject=PolScience%20Student%20Query`}
+                  className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[#0F2A56] transition-colors hover:underline"
+                >
+                  <Mail className="h-4 w-4 shrink-0 hidden" />
+                  <span className="whitespace-nowrap">{CONTACT_EMAIL}</span>
+                </a>
+                <Link
+                  href="/help-support"
+                  className="inline-flex items-center gap-2 text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
+                >
+                  <LifeBuoy className="h-4 w-4 shrink-0 hidden" />
+                  <span>Help &amp; Support</span>
+                </Link>
+              </div>
             </div>
           </div>
         </div>

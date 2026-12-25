@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { gsap } from "@/lib/gsap";
@@ -36,6 +36,13 @@ export function LearningResourcesSection({
 }: LearningResourcesSectionProps) {
   const [activeTab, setActiveTab] = useState<ResourceTab>("psir");
   const kitsContainerRef = useRef<HTMLDivElement>(null);
+  const cardsContainerRef = useRef<HTMLDivElement>(null);
+  const isTabSwitchRef = useRef(false);
+
+  const selectTab = (tab: ResourceTab) => {
+    isTabSwitchRef.current = true;
+    setActiveTab(tab);
+  };
 
   const handleProtectedClick = (e: React.MouseEvent, href: string) => {
     if (isAuthenticated) return;
@@ -45,6 +52,93 @@ export function LearningResourcesSection({
     );
   };
 
+  useLayoutEffect(() => {
+    const container = cardsContainerRef.current;
+    if (!container) return;
+    const cards = container.querySelectorAll("[data-lr-card]");
+    if (!cards.length) return;
+
+    const useScroll = !isTabSwitchRef.current;
+
+    const ctx = gsap.context(() => {
+      if (useScroll && activeTab === "psir") {
+        const paperGrid = container.querySelector<HTMLElement>("[data-lr-paper-grid]");
+        const kitsGrid = kitsContainerRef.current;
+
+        if (paperGrid) {
+          const paperCards = paperGrid.querySelectorAll("[data-lr-card]");
+          if (paperCards.length) {
+            gsap.fromTo(
+              paperCards,
+              { y: 26, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.55,
+                stagger: 0.07,
+                ease: "power2.out",
+                clearProps: "transform,opacity",
+                scrollTrigger: {
+                  trigger: paperGrid,
+                  start: "top 85%",
+                  once: true,
+                },
+              },
+            );
+          }
+        }
+
+        if (kitsGrid) {
+          const kitCards = kitsGrid.querySelectorAll("[data-lr-card]");
+          if (kitCards.length) {
+            gsap.fromTo(
+              kitCards,
+              { y: 26, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.55,
+                stagger: 0.08,
+                ease: "power2.out",
+                clearProps: "transform,opacity",
+                scrollTrigger: {
+                  trigger: kitsGrid,
+                  start: "top 85%",
+                  once: true,
+                },
+              },
+            );
+          }
+        }
+        return;
+      }
+
+      gsap.fromTo(
+        cards,
+        { y: 26, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.07,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          ...(useScroll
+            ? {
+                scrollTrigger: {
+                  trigger: container,
+                  start: "top 85%",
+                  once: true,
+                },
+              }
+            : {}),
+        },
+      );
+    }, container);
+
+    return () => ctx.revert();
+  }, [activeTab]);
+
   useEffect(() => {
     const handleSelectTab = (event: Event) => {
       const customEvent = event as CustomEvent<ResourceTab>;
@@ -53,13 +147,100 @@ export function LearningResourcesSection({
         customEvent.detail === "ugc" ||
         customEvent.detail === "gs2"
       ) {
-        setActiveTab(customEvent.detail);
+        selectTab(customEvent.detail);
       }
     };
     window.addEventListener("polscience:select-tab", handleSelectTab);
     return () =>
       window.removeEventListener("polscience:select-tab", handleSelectTab);
   }, []);
+
+  useLayoutEffect(() => {
+    const container = cardsContainerRef.current;
+    if (!container) return;
+    const cards = container.querySelectorAll("[data-lr-card]");
+    if (!cards.length) return;
+
+    const useScroll = !isTabSwitchRef.current;
+
+    const ctx = gsap.context(() => {
+      if (useScroll && activeTab === "psir") {
+        const paperGrid = container.querySelector<HTMLElement>("[data-lr-paper-grid]");
+        const kitsGrid = kitsContainerRef.current;
+
+        if (paperGrid) {
+          const paperCards = paperGrid.querySelectorAll("[data-lr-card]");
+          if (paperCards.length) {
+            gsap.fromTo(
+              paperCards,
+              { y: 26, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.55,
+                stagger: 0.07,
+                ease: "power2.out",
+                clearProps: "transform,opacity",
+                scrollTrigger: {
+                  trigger: paperGrid,
+                  start: "top 85%",
+                  once: true,
+                },
+              },
+            );
+          }
+        }
+
+        if (kitsGrid) {
+          const kitCards = kitsGrid.querySelectorAll("[data-lr-card]");
+          if (kitCards.length) {
+            gsap.fromTo(
+              kitCards,
+              { y: 26, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.55,
+                stagger: 0.08,
+                ease: "power2.out",
+                clearProps: "transform,opacity",
+                scrollTrigger: {
+                  trigger: kitsGrid,
+                  start: "top 85%",
+                  once: true,
+                },
+              },
+            );
+          }
+        }
+        return;
+      }
+
+      gsap.fromTo(
+        cards,
+        { y: 26, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.07,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          ...(useScroll
+            ? {
+                scrollTrigger: {
+                  trigger: container,
+                  start: "top 85%",
+                  once: true,
+                },
+              }
+            : {}),
+        },
+      );
+    }, container);
+
+    return () => ctx.revert();
+  }, [activeTab]);
 
   useEffect(() => {
     if (activeTab !== "psir") return;
@@ -88,7 +269,6 @@ export function LearningResourcesSection({
   return (
     <section
       id="author-courses"
-      data-gsap="reveal"
       className="mx-auto max-w-7xl border-t border-slate-200/80 px-4 pt-16 pb-20 sm:px-6 md:pt-20 md:pb-24"
     >
       {/* Header: Heading on Left · Section Paragraph on Right */}
@@ -116,7 +296,7 @@ export function LearningResourcesSection({
             type="button"
             role="tab"
             aria-selected={activeTab === "psir"}
-            onClick={() => setActiveTab("psir")}
+            onClick={() => selectTab("psir")}
             className={[
               "rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:px-5",
               activeTab === "psir"
@@ -130,7 +310,7 @@ export function LearningResourcesSection({
             type="button"
             role="tab"
             aria-selected={activeTab === "ugc"}
-            onClick={() => setActiveTab("ugc")}
+            onClick={() => selectTab("ugc")}
             className={[
               "rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:px-5",
               activeTab === "ugc"
@@ -144,7 +324,7 @@ export function LearningResourcesSection({
             type="button"
             role="tab"
             aria-selected={activeTab === "gs2"}
-            onClick={() => setActiveTab("gs2")}
+            onClick={() => selectTab("gs2")}
             className={[
               "rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:px-5",
               activeTab === "gs2"
@@ -157,10 +337,14 @@ export function LearningResourcesSection({
         </div>
       </div>
 
-      {/* TAB 1: PSIR Optional */}
-      {activeTab === "psir" && (
+      <div ref={cardsContainerRef}>
+        {/* TAB 1: PSIR Optional */}
+        {activeTab === "psir" && (
         <div className="mt-10 space-y-12">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            data-lr-paper-grid
+            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          >
             {psirPapers.map((item) => (
               <FolderNotchCard
                 key={item.index}
@@ -188,6 +372,7 @@ export function LearningResourcesSection({
               {psirKits.map((kit) => (
                 <Link
                   key={kit.index}
+                  data-lr-card
                   href={kit.actions[0]?.href ?? "/resources?track=psir&subtab=notes"}
                   onClick={(e) =>
                     handleProtectedClick(
@@ -277,6 +462,7 @@ export function LearningResourcesSection({
           ))}
         </div>
       )}
+      </div>
     </section>
   );
 }
@@ -331,8 +517,9 @@ function FolderNotchCard({
 
   return (
     <article
+      data-lr-card
       className={[
-        "group relative overflow-hidden rounded-[28px] border border-white/60 bg-slate-900 shadow-[0_18px_42px_rgba(15,23,42,0.12)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_56px_rgba(15,23,42,0.18)]",
+        "group relative overflow-hidden rounded-[28px] border border-white/60 bg-slate-900 shadow-[0_18px_42px_rgba(15,23,42,0.12)] transition-[box-shadow] duration-300 hover:shadow-[0_26px_56px_rgba(15,23,42,0.18)]",
         isPlaylist ? "aspect-[16/10]" : "aspect-[3/4.1]",
       ].join(" ")}
     >

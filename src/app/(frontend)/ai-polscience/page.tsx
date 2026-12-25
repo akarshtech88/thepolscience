@@ -7,6 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AiPolScienceClient } from "@/components/ai-polscience/AiPolScienceClient";
 import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
+// import { PolSciencePageLoader } from "@/components/PolSciencePageLoader";
 import { getActiveUserPacks } from "@/lib/packs/getActiveUserPacks";
 import {
   getCachedAiPolScienceCatalog,
@@ -62,13 +63,7 @@ export default async function AiPolSciencePage() {
 
   return (
     <div className="min-h-screen text-[#0F172A]">
-      <Suspense
-        fallback={
-          <div className="mx-auto max-w-7xl px-6 pt-20 pb-20 text-sm text-slate-500">
-            Loading AI PolScience...
-          </div>
-        }
-      >
+      <Suspense fallback={null}>
         <AiPolScienceClient
           user={navUser}
           topics={publicTopics}

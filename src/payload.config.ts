@@ -15,6 +15,7 @@ import { UserPacks } from './collections/UserPacks'
 import { Orders } from './collections/Orders'
 import { AnswerSubmissions } from './collections/AnswerSubmissions'
 import { UsageCounter } from './collections/UsageCounter'
+import { SupportTickets } from './collections/SupportTickets'
 import { HomePage } from './globals/HomePage'
 import { ResourcesPage } from './globals/ResourcesPage'
 import { AiPolSciencePage } from './globals/AiPolSciencePage'
@@ -40,6 +41,7 @@ export default buildConfig({
     Orders,
     AnswerSubmissions,
     UsageCounter,
+    SupportTickets,
   ],
   globals: [HomePage, ResourcesPage, AiPolSciencePage],
   editor: lexicalEditor(),

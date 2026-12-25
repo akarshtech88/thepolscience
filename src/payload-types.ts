@@ -77,6 +77,7 @@ export interface Config {
     orders: Order;
     'answer-submissions': AnswerSubmission;
     'usage-counter': UsageCounter;
+    'support-tickets': SupportTicket;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -94,6 +95,7 @@ export interface Config {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'answer-submissions': AnswerSubmissionsSelect<false> | AnswerSubmissionsSelect<true>;
     'usage-counter': UsageCounterSelect<false> | UsageCounterSelect<true>;
+    'support-tickets': SupportTicketsSelect<false> | SupportTicketsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -345,6 +347,20 @@ export interface UsageCounter {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "support-tickets".
+ */
+export interface SupportTicket {
+  id: number;
+  user?: (number | null) | User;
+  email: string;
+  topic: string;
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -406,6 +422,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'usage-counter';
         value: number | UsageCounter;
+      } | null)
+    | ({
+        relationTo: 'support-tickets';
+        value: number | SupportTicket;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -622,6 +642,19 @@ export interface AnswerSubmissionsSelect<T extends boolean = true> {
 export interface UsageCounterSelect<T extends boolean = true> {
   date?: T;
   count?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "support-tickets_select".
+ */
+export interface SupportTicketsSelect<T extends boolean = true> {
+  user?: T;
+  email?: T;
+  topic?: T;
+  message?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }
