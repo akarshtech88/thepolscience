@@ -98,7 +98,7 @@ export function Footer() {
               </div>
               <div className="flex flex-col justify-center leading-none">
                 <span className="text-[13.5px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
-                  POLSCIENCE
+                  THE POLSCIENCE
                 </span>
                 <span className="mt-1 text-[11px] font-medium text-slate-600">
                   From the desk of Shashank Tyagi
@@ -196,8 +196,8 @@ export function Footer() {
         {/* Hairline Copyright Bar */}
         <div className="mt-14 flex flex-col items-start justify-between gap-3 border-t border-slate-900/10 pt-6 pb-4 text-xs text-slate-600 sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} POLSCIENCE · From the desk of Shashank
-            Tyagi.
+            © {new Date().getFullYear()} THE POLSCIENCE · From the desk of
+            Shashank Tyagi.
           </p>
           <p className="font-mono text-[10.5px] tracking-wider text-slate-600 uppercase">
             11 Years · UPSC CSE &amp; UGC NET
@@ -217,9 +217,9 @@ export function Footer() {
             WebkitMaskImage:
               "linear-gradient(to bottom, rgba(0,0,0,0.95) 20%, transparent 100%)",
           }}
-          className="text-center font-heading text-[14.2vw] leading-[0.84] font-semibold tracking-[-0.045em] text-[#0F2A56]/[0.14] uppercase xl:text-[176px]"
+          className="text-center font-heading text-[10.8vw] leading-[0.84] font-semibold tracking-[-0.045em] text-[#0F2A56]/[0.14] uppercase xl:text-[134px]"
         >
-          POLSCIENCE
+          THE POLSCIENCE
         </p>
       </div>
     </footer>

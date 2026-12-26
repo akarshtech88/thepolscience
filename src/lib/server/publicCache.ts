@@ -247,9 +247,10 @@ async function ensureHomePageSeeded(
           heroDescription:
             "Clarity-first preparation for GS Paper 2 and PSIR Optional with Shashank Tyagi—through ideas that make sense, not just notes to memorise.",
           heroPrimaryCtaLabel: "Explore Courses",
-          heroPrimaryCtaHref: "#author-courses",
+          heroPrimaryCtaHref: "/resources",
           heroSecondaryCtaLabel: "Watch a Lesson",
-          heroSecondaryCtaHref: "#stories",
+          heroSecondaryCtaHref:
+            "https://www.youtube.com/watch?v=oe-8wh9CLrM&list=PLpuxPG4TUOR73q3EkkBu6eaJwDfiqp9tJ",
           heroStudentsCount: 104431,
           heroYearsCount: 11,
           toppersEyebrow: homeToppersData.eyebrow,
@@ -334,9 +335,15 @@ export const getCachedHomePage = createPublicCache(
           g?.heroDescription ||
           "Clarity-first preparation for GS Paper 2 and PSIR Optional with Shashank Tyagi—through ideas that make sense, not just notes to memorise.",
         primaryCtaLabel: g?.heroPrimaryCtaLabel || "Explore Courses",
-        primaryCtaHref: g?.heroPrimaryCtaHref || "#author-courses",
+        primaryCtaHref:
+          !g?.heroPrimaryCtaHref || g.heroPrimaryCtaHref === "#author-courses"
+            ? "/resources"
+            : g.heroPrimaryCtaHref,
         secondaryCtaLabel: g?.heroSecondaryCtaLabel || "Watch a Lesson",
-        secondaryCtaHref: g?.heroSecondaryCtaHref || "#stories",
+        secondaryCtaHref:
+          !g?.heroSecondaryCtaHref || g.heroSecondaryCtaHref === "#stories"
+            ? "https://www.youtube.com/watch?v=oe-8wh9CLrM&list=PLpuxPG4TUOR73q3EkkBu6eaJwDfiqp9tJ"
+            : g.heroSecondaryCtaHref,
         studentsCount: g?.heroStudentsCount ?? 104431,
         yearsCount: g?.heroYearsCount ?? 11,
         bannerImage: resolveMediaUrl(

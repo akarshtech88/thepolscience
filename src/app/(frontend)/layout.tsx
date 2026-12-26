@@ -22,7 +22,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "POLSCIENCE — From the Desk of Shashank Tyagi",
+  title: "THE POLSCIENCE — From the Desk of Shashank Tyagi",
   description:
     "Structured Political Science & International Relations courses, curated PDF notes, and a citation-first syllabus research desk from the desk of Shashank Tyagi.",
 };

@@ -290,7 +290,7 @@ export function LearningResourcesSection({
         <div
           role="tablist"
           aria-label="Learning resource tracks"
-          className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-slate-200/80 bg-[#EEF2F7]/90 p-1.5 shadow-[inset_3px_3px_8px_#d8e0ea,inset_-3px_-3px_8px_#ffffff] backdrop-blur-md"
+          className="no-scrollbar inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-[#EEF2F7]/90 p-1 shadow-[inset_3px_3px_8px_#d8e0ea,inset_-3px_-3px_8px_#ffffff] backdrop-blur-md sm:gap-1.5 sm:p-1.5"
         >
           <button
             type="button"
@@ -298,7 +298,7 @@ export function LearningResourcesSection({
             aria-selected={activeTab === "psir"}
             onClick={() => selectTab("psir")}
             className={[
-              "rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:px-5",
+              "shrink-0 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-all sm:px-5 sm:py-2 sm:text-xs",
               activeTab === "psir"
                 ? "bg-white text-[#0F2A56] shadow-[0_4px_12px_rgba(15,23,42,0.08)]"
                 : "text-slate-600 hover:text-[#0F2A56]",
@@ -312,7 +312,7 @@ export function LearningResourcesSection({
             aria-selected={activeTab === "ugc"}
             onClick={() => selectTab("ugc")}
             className={[
-              "rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:px-5",
+              "shrink-0 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-all sm:px-5 sm:py-2 sm:text-xs",
               activeTab === "ugc"
                 ? "bg-white text-[#0F2A56] shadow-[0_4px_12px_rgba(15,23,42,0.08)]"
                 : "text-slate-600 hover:text-[#0F2A56]",
@@ -326,7 +326,7 @@ export function LearningResourcesSection({
             aria-selected={activeTab === "gs2"}
             onClick={() => selectTab("gs2")}
             className={[
-              "rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:px-5",
+              "shrink-0 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-all sm:px-5 sm:py-2 sm:text-xs",
               activeTab === "gs2"
                 ? "bg-white text-[#0F2A56] shadow-[0_4px_12px_rgba(15,23,42,0.08)]"
                 : "text-slate-600 hover:text-[#0F2A56]",

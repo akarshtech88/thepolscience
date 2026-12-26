@@ -37,7 +37,7 @@ export function AboutSection({
     <section
       id="about"
       data-gsap="reveal"
-      className="mx-auto max-w-6xl border-t border-slate-200/80 px-6 py-20 md:py-28"
+      className="mx-auto max-w-6xl border-t border-slate-200/80 px-6 pt-10 pb-14 md:pt-12 md:pb-20"
     >
       <div className="grid items-center gap-12 lg:grid-cols-12 lg:items-stretch lg:gap-16">
         {/* Left: Editorial Portrait with Progressive Bottom Blur & Direct Overlay */}

@@ -31,7 +31,7 @@ export function PolSciencePageLoader() {
 
         <div className="text-center leading-tight">
           <p className="text-sm font-bold tracking-[0.2em] text-[#0F2A56] uppercase">
-            POLSCIENCE
+            THE POLSCIENCE
           </p>
           <p className="mt-1.5 text-xs font-medium text-slate-600">
             From the desk of Shashank Tyagi

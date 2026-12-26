@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { gsap } from "@/lib/gsap";
 import {
   BookOpen,
   Calendar,
@@ -210,10 +211,47 @@ export function Navbar({ user, userEmail }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const authBackdropRef = useRef<HTMLDivElement>(null);
+  const authCardRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!authModalOpen) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      if (authBackdropRef.current) {
+        gsap.fromTo(
+          authBackdropRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.25, ease: "power2.out", clearProps: "opacity" }
+        );
+      }
+      if (authCardRef.current) {
+        gsap.fromTo(
+          authCardRef.current,
+          { y: 20, scale: 0.96, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.36,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          }
+        );
+      }
+    });
+
+    return () => ctx.revert();
+  }, [authModalOpen]);
   const [pendingNext, setPendingNext] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleNotice, setGoogleNotice] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
+  const [mobileExpandedTab, setMobileExpandedTab] = useState<DropdownKey>("psir");
 
   const activeUser: NavbarUser | null =
     user ?? (userEmail ? { email: userEmail } : null);
@@ -273,10 +311,11 @@ export function Navbar({ user, userEmail }: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    if (!authModalOpen) return;
+    if (!authModalOpen && !mobileOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setAuthModalOpen(false);
+        setMobileOpen(false);
       }
     };
     document.body.style.overflow = "hidden";
@@ -285,7 +324,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [authModalOpen]);
+  }, [authModalOpen, mobileOpen]);
 
   const handleProtectedNav = (e: React.MouseEvent, targetHref: string) => {
     setOpenDropdown(null);
@@ -339,27 +378,27 @@ export function Navbar({ user, userEmail }: NavbarProps) {
     <>
       <header
         onMouseLeave={() => setOpenDropdown(null)}
-        className="fixed top-0 right-0 left-0 z-50 w-full px-4 pt-3 pb-2 transition-all duration-500"
+        className="fixed top-0 right-0 left-0 z-50 w-full px-3 pt-3 pb-2 transition-all duration-500 sm:px-4"
       >
         <div className="relative mx-auto max-w-6xl">
           <div
             className={[
-              "mx-auto flex items-center justify-between gap-4 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "mx-auto flex items-center justify-between gap-2 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:gap-4",
               isScrolled
-                ? "max-w-5xl rounded-full px-3.5 py-2 shadow-[0_14px_42px_rgba(15,23,42,0.12)]"
-                : "max-w-6xl rounded-full px-4 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)]",
+                ? "max-w-5xl rounded-full px-3 py-2 shadow-[0_14px_42px_rgba(15,23,42,0.12)] sm:px-3.5"
+                : "max-w-6xl rounded-full px-3 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)] sm:px-4",
             ].join(" ")}
           >
             {/* Brand Lockup */}
             <Link
               href="/"
               onMouseEnter={() => setOpenDropdown(null)}
-              className="group flex shrink-0 items-center gap-3 transition-opacity hover:opacity-90"
+              className="group flex min-w-0 flex-1 items-center gap-2 transition-opacity hover:opacity-90 sm:gap-3 lg:flex-initial"
             >
               <div
                 className={[
                   "relative shrink-0 overflow-hidden rounded-full border border-slate-200/90 bg-[#EFF6FF] shadow-2xs transition-all duration-300",
-                  isScrolled ? "h-9 w-9" : "h-10 w-10",
+                  isScrolled ? "h-8 w-8 sm:h-9 sm:w-9" : "h-8 w-8 sm:h-10 sm:w-10",
                 ].join(" ")}
               >
                 <Image
@@ -372,11 +411,11 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                   priority
                 />
               </div>
-              <div className="flex flex-col justify-center leading-none">
-                <span className="text-[13.5px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
-                  POLSCIENCE
+              <div className="flex min-w-0 flex-col justify-center leading-none">
+                <span className="text-[12.5px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase sm:text-[13.5px]">
+                  THE POLSCIENCE
                 </span>
-                <span className="mt-1 text-[10.5px] font-medium whitespace-nowrap tracking-tight text-slate-600">
+                <span className="mt-0.5 truncate text-[9.5px] font-medium tracking-tight text-slate-600 sm:mt-1 sm:text-[10.5px] sm:whitespace-nowrap">
                   From the desk of Shashank Tyagi
                 </span>
               </div>
@@ -454,7 +493,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
             {/* Right Action: User Avatar + Hover Profile Badge OR Sign In Button */}
             <div
               onMouseEnter={() => setOpenDropdown(null)}
-              className="flex shrink-0 items-center gap-2"
+              className="flex shrink-0 items-center gap-1.5 sm:gap-2"
             >
               {activeUser ? (
                 <div
@@ -585,10 +624,10 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                     setGoogleNotice(null);
                     setAuthModalOpen(true);
                   }}
-                  className="group/btn inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#0F2A56]/20 bg-white/80 p-1 pl-3.5 text-xs font-semibold text-[#0F2A56] shadow-xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56] hover:bg-white"
+                  className="group/btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#0F2A56]/20 bg-white/80 p-1 pl-2.5 text-[11px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56] hover:bg-white sm:gap-2 sm:pl-3.5 sm:text-xs"
                 >
                   <span>Sign In</span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F2A56] text-white sm:h-6 sm:w-6">
                     <AgencyArrow />
                   </span>
                 </button>
@@ -598,7 +637,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                 type="button"
                 onClick={() => setMobileOpen((prev) => !prev)}
                 aria-label="Toggle menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white/80 text-slate-700 backdrop-blur-md lg:hidden"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/80 text-slate-700 backdrop-blur-md sm:h-9 sm:w-9 lg:hidden"
               >
                 {mobileOpen ? (
                   <X className="h-4 w-4" />
@@ -710,41 +749,297 @@ export function Navbar({ user, userEmail }: NavbarProps) {
           )}
         </div>
 
-        {/* Mobile Dropdown */}
+        {/* Full-Screen Mobile Menu (Matches Desktop Dropdowns & Links) */}
         {mobileOpen && (
-          <div className="mx-auto mt-2 max-w-md rounded-2xl border border-white/80 bg-white/85 p-4 shadow-xl backdrop-blur-2xl lg:hidden">
-            <div className="flex flex-col gap-1.5">
-              {resourceNavTabs.map((tab) => {
-                const href = `/resources?track=${tab.key}&subtab=notes`;
-                return (
-                  <Link
-                    key={tab.key}
-                    href={href}
-                    onClick={(e) => handleProtectedNav(e, href)}
-                    className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-white hover:text-[#0F2A56]"
-                  >
-                    <span>{tab.label}</span>
-                    <span className="font-mono text-[10px] text-slate-400 uppercase">
-                      {tab.items.length} items
-                    </span>
-                  </Link>
-                );
-              })}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="fixed inset-0 z-[90] flex flex-col bg-[#F8FAFC]/95 backdrop-blur-2xl lg:hidden"
+          >
+            {/* Top Bar */}
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/80 px-5 py-3.5 backdrop-blur-md">
               <Link
-                href="/ai-polscience"
-                onClick={(e) => handleProtectedNav(e, "/ai-polscience")}
-                className="flex items-center rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-white hover:text-[#0F2A56]"
-              >
-                <span>AI PolScience</span>
-              </Link>
-              <Link
-                href="/#current-tracker"
+                href="/"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-white hover:text-[#0F2A56]"
+                className="flex items-center gap-3"
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                <span>Current Tracker</span>
+                <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-200/90 bg-[#EFF6FF] shadow-2xs">
+                  <Image
+                    src="/images/shashank-avatar.png"
+                    alt="Shashank Tyagi"
+                    fill
+                    sizes="72px"
+                    unoptimized
+                    className="object-cover object-center"
+                  />
+                </div>
+                <div className="flex flex-col justify-center leading-none">
+                  <span className="text-[13px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
+                    THE POLSCIENCE
+                  </span>
+                  <span className="mt-1 text-[10px] font-medium whitespace-nowrap tracking-tight text-slate-600">
+                    From the desk of Shashank Tyagi
+                  </span>
+                </div>
               </Link>
+
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 shadow-2xs transition-colors hover:text-[#0F2A56]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Navigation Body */}
+            <div className="flex-1 overflow-y-auto px-4 py-5">
+              <div className="mx-auto flex max-w-lg flex-col gap-3">
+                {resourceNavTabs.map((tab) => {
+                  const isExpanded = mobileExpandedTab === tab.key;
+                  const viewAllHref = `/resources?track=${tab.key}&subtab=notes`;
+                  return (
+                    <div
+                      key={tab.key}
+                      className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/85 shadow-2xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMobileExpandedTab((prev) =>
+                            prev === tab.key ? null : tab.key,
+                          )
+                        }
+                        aria-expanded={isExpanded}
+                        className="flex w-full cursor-pointer items-center justify-between px-4 py-3.5 text-left"
+                      >
+                        <div>
+                          <span className="block font-mono text-[9.5px] font-bold tracking-[0.12em] text-[#0F2A56]/70 uppercase">
+                            {tab.eyebrow}
+                          </span>
+                          <span className="mt-0.5 block font-heading text-base font-semibold text-[#0F172A]">
+                            {tab.label}
+                          </span>
+                        </div>
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-[#0F2A56]">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className={[
+                              "h-3.5 w-3.5 transition-transform duration-200",
+                              isExpanded ? "rotate-180" : "rotate-0",
+                            ].join(" ")}
+                          >
+                            <path
+                              d="M4.5 6.25L8 9.75L11.5 6.25"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="border-t border-slate-100 px-3.5 pt-3 pb-3.5">
+                          <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
+                            <p className="text-xs font-medium text-slate-500">
+                              {tab.heading}
+                            </p>
+                            <Link
+                              href={viewAllHref}
+                              onClick={(e) =>
+                                handleProtectedNav(e, viewAllHref)
+                              }
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#0F2A56]/20 bg-[#EFF6FF]/70 px-2.5 py-1 text-[11px] font-semibold text-[#0F2A56]"
+                            >
+                              <span>View All</span>
+                              <AgencyArrow className="h-2.5 w-2.5" />
+                            </Link>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            {tab.items.map((item) => {
+                              const cardInner = (
+                                <div className="relative flex items-center gap-3 rounded-xl border border-slate-200/75 bg-slate-50/70 p-2.5 transition-colors hover:border-[#0F2A56]/25 hover:bg-white">
+                                  <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-white bg-white shadow-2xs">
+                                    <Image
+                                      src={item.cover}
+                                      alt={item.title}
+                                      fill
+                                      sizes="48px"
+                                      className="object-cover object-top"
+                                    />
+                                  </div>
+                                  <div className="min-w-0 flex-1 pr-6">
+                                    <span className="font-mono text-[9px] font-bold tracking-wider text-[#0F2A56]/75 uppercase">
+                                      {item.badge}
+                                    </span>
+                                    <h4 className="truncate font-heading text-[13px] font-semibold text-[#0F172A]">
+                                      {item.title}
+                                    </h4>
+                                    <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">
+                                      {item.subtitle}
+                                    </p>
+                                  </div>
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                                    <AgencyArrow className="h-2.5 w-2.5" />
+                                  </span>
+                                </div>
+                              );
+
+                              return item.external ? (
+                                <a
+                                  key={item.title}
+                                  href={item.href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => setMobileOpen(false)}
+                                >
+                                  {cardInner}
+                                </a>
+                              ) : (
+                                <Link
+                                  key={item.title}
+                                  href={item.href}
+                                  onClick={(e) =>
+                                    handleProtectedNav(e, item.href)
+                                  }
+                                >
+                                  {cardInner}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <Link
+                  href="/ai-polscience"
+                  onClick={(e) => handleProtectedNav(e, "/ai-polscience")}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
+                >
+                  <span>AI PolScience</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                    <AgencyArrow className="h-3 w-3" />
+                  </span>
+                </Link>
+
+                <Link
+                  href="/#current-tracker"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+                    </span>
+                    <span>Current Tracker</span>
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[#0F2A56]">
+                    <AgencyArrow className="h-3 w-3" />
+                  </span>
+                </Link>
+
+                {/* Mobile Account Section */}
+                <div className="mt-2 rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xs">
+                  {activeUser ? (
+                    <>
+                      <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-sm font-bold text-white">
+                          {activeUser.avatarUrl && !imgError ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={activeUser.avatarUrl}
+                              alt={displayName}
+                              referrerPolicy="no-referrer"
+                              onError={() => setImgError(true)}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            initial
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[#0F172A]">
+                            {displayName}
+                          </p>
+                          <p className="truncate text-[11px] text-slate-500">
+                            {activeUser.email}
+                          </p>
+                        </div>
+                        <span className="max-w-[110px] truncate rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0F2A56] uppercase">
+                          {resolvedPackLabel}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <Link
+                          href="/profile"
+                          onClick={() => setMobileOpen(false)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#0F2A56]"
+                        >
+                          <UserIcon className="h-3.5 w-3.5" />
+                          <span>User Profile</span>
+                        </Link>
+                        <Link
+                          href="/resources"
+                          onClick={() => setMobileOpen(false)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>My Study Desk</span>
+                        </Link>
+                        {activeUser.role !== "student" && (
+                          <Link
+                            href="/admin"
+                            onClick={() => setMobileOpen(false)}
+                            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            <span>Admin Studio</span>
+                          </Link>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileOpen(false);
+                            void handleLogout();
+                          }}
+                          className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600"
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        setPendingNext(null);
+                        setGoogleNotice(null);
+                        setAuthModalOpen(true);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-full border border-[#0F2A56] bg-[#0F2A56] p-1.5 pl-4 text-sm font-semibold text-white"
+                    >
+                      <span>Sign In</span>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0F2A56]">
+                        <AgencyArrow />
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -760,6 +1055,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
           className="fixed inset-0 z-[100] flex items-center justify-center p-4"
         >
           <div
+            ref={authBackdropRef}
             aria-hidden="true"
             style={{
               backdropFilter: "blur(8px)",
@@ -769,6 +1065,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
           />
 
           <div
+            ref={authCardRef}
             onClick={(e) => e.stopPropagation()}
             className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-[28px] border border-white/80 bg-white/80 p-6 shadow-[0_28px_80px_rgba(15,23,42,0.2)] backdrop-blur-2xl sm:p-7"
           >
@@ -781,33 +1078,37 @@ export function Navbar({ user, userEmail }: NavbarProps) {
               <X className="h-4 w-4" />
             </button>
 
-            <div className="flex items-center gap-3">
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white bg-[#EFF6FF] shadow-xs">
+            <div className="flex flex-col items-center text-center">
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white bg-[#EFF6FF] shadow-xs">
                 <Image
                   src="/images/shashank-avatar.png"
                   alt="Shashank Tyagi"
                   fill
-                  sizes="80px"
+                  sizes="88px"
                   unoptimized
                   className="object-cover object-center"
                 />
               </div>
-              <div className="flex flex-col justify-center leading-none">
-                <span className="text-[13.5px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
-                  POLSCIENCE
+              <div className="mt-2.5 flex flex-col items-center leading-none">
+                <span className="text-[13px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
+                  THE POLSCIENCE
                 </span>
                 <span className="mt-1 text-[10.5px] font-medium whitespace-nowrap tracking-tight text-slate-600">
                   From the desk of Shashank Tyagi
                 </span>
               </div>
-            </div>
 
-            <h2
-              id="signin-modal-title"
-              className="mt-6 font-heading text-xl font-semibold tracking-[-0.02em] text-[#0F172A]"
-            >
-              Sign in with Google
-            </h2>
+              <h2
+                id="signin-modal-title"
+                className="mt-5 font-heading text-xl font-semibold tracking-[-0.02em] text-[#0F172A]"
+              >
+                Continue to THE POLSCIENCE
+              </h2>
+              <p className="mt-1.5 max-w-[280px] text-xs leading-relaxed text-slate-600">
+                Sign in to open courses, PDF books, Current Tracker and AI
+                PolScience.
+              </p>
+            </div>
 
             <div className="mt-5">
               <button
@@ -853,6 +1154,10 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                   {googleNotice}
                 </p>
               )}
+
+              <p className="mt-4 text-center text-[11px] text-slate-500">
+                By continuing you agree to the Terms and Privacy Policy.
+              </p>
             </div>
           </div>
         </div>

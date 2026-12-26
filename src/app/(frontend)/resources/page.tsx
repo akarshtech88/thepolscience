@@ -7,7 +7,6 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ResourcesDetailClient } from "@/components/resources/ResourcesDetailClient";
 import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
-// import { PolSciencePageLoader } from "@/components/PolSciencePageLoader";
 import { getCachedResourcesPage } from "@/lib/server/publicCache";
 
 export default async function ResourcesPage() {

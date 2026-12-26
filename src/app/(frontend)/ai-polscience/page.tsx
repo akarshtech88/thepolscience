@@ -7,7 +7,6 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AiPolScienceClient } from "@/components/ai-polscience/AiPolScienceClient";
 import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
-// import { PolSciencePageLoader } from "@/components/PolSciencePageLoader";
 import { getActiveUserPacks } from "@/lib/packs/getActiveUserPacks";
 import {
   getCachedAiPolScienceCatalog,

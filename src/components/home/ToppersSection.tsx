@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
-import { createInfiniteMarquee, gsap } from "@/lib/gsap";
+import { createInfiniteMarquee } from "@/lib/gsap";
 import {
   Paragraph,
   SectionEyebrow,
@@ -32,9 +32,9 @@ export function ToppersSection({
   ];
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
   const storyViewportRef = useRef<HTMLDivElement>(null);
-  const storyTrackRef = useRef<HTMLDivElement>(null);
-  const [slideOffset, setSlideOffset] = useState(0);
-  const [maxOffset, setMaxOffset] = useState(0);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
   const [activeStory, setActiveStory] = useState<StoryItem | null>(null);
 
   useEffect(() => {
@@ -43,41 +43,55 @@ export function ToppersSection({
     return createInfiniteMarquee(track, 30);
   }, []);
 
-  useEffect(() => {
-    const updateBounds = () => {
-      const viewport = storyViewportRef.current;
-      const track = storyTrackRef.current;
-      if (!viewport || !track) return;
-      const max = Math.max(0, track.scrollWidth - viewport.clientWidth);
-      setMaxOffset(max);
-      setSlideOffset((prev) => {
-        const clamped = Math.min(prev, max);
-        gsap.set(track, { x: -clamped });
-        return clamped;
-      });
-    };
-
-    updateBounds();
-    window.addEventListener("resize", updateBounds);
-    return () => window.removeEventListener("resize", updateBounds);
+  const updateScrollState = useCallback(() => {
+    const viewport = storyViewportRef.current;
+    if (!viewport) return;
+    const { scrollLeft, scrollWidth, clientWidth } = viewport;
+    setCanScrollPrev(scrollLeft > 4);
+    setCanScrollNext(scrollLeft + clientWidth < scrollWidth - 4);
   }, []);
 
-  const handleSlide = (direction: "prev" | "next") => {
-    const track = storyTrackRef.current;
-    if (!track) return;
-    const step = 345;
-    const nextOffset =
-      direction === "next"
-        ? Math.min(slideOffset + step, maxOffset)
-        : Math.max(slideOffset - step, 0);
+  useEffect(() => {
+    const viewport = storyViewportRef.current;
+    if (!viewport) return;
+    updateScrollState();
+    viewport.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      viewport.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [updateScrollState]);
 
-    setSlideOffset(nextOffset);
-    gsap.to(track, {
-      x: -nextOffset,
-      duration: 0.55,
-      ease: "power3.out",
+  const handleSlide = useCallback((direction: "prev" | "next") => {
+    const viewport = storyViewportRef.current;
+    if (!viewport) return;
+    const step = window.innerWidth < 640 ? 320 : 345;
+    const { scrollLeft, scrollWidth, clientWidth } = viewport;
+    if (direction === "next" && scrollLeft + clientWidth >= scrollWidth - 8) {
+      viewport.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
+    viewport.scrollBy({
+      left: direction === "next" ? step : -step,
+      behavior: "smooth",
     });
-  };
+  }, []);
+
+  // Auto-slide stories smoothly when not paused or watching a video
+  useEffect(() => {
+    if (isPaused || activeStory) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const timer = window.setInterval(() => {
+      handleSlide("next");
+    }, 3400);
+
+    return () => window.clearInterval(timer);
+  }, [isPaused, activeStory, handleSlide]);
 
   useEffect(() => {
     if (!activeStory) return;
@@ -92,7 +106,7 @@ export function ToppersSection({
     <section
       id="stories"
       data-gsap="reveal"
-      className="mx-auto max-w-6xl px-6 pt-12 pb-16 md:pt-14 md:pb-20"
+      className="mx-auto max-w-6xl px-6 pt-12 pb-8 md:pt-14 md:pb-10"
     >
       {/* Sheet Handle */}
       <div className="mx-auto mb-10 h-1 w-12 rounded-full bg-slate-200" />
@@ -114,7 +128,7 @@ export function ToppersSection({
       </div>
 
       {/* Neumorphic GSAP Ranker Slider */}
-      <div className="relative mt-8 overflow-hidden rounded-3xl border border-slate-200/70 bg-[#EEF2F7] py-4 shadow-[inset_4px_4px_10px_#d8e0ea,inset_-4px_-4px_10px_#ffffff]">
+      <div className="relative mt-8 overflow-hidden rounded-3xl border border-slate-200/70 bg-[#EEF2F7] py-4 shadow-[inset_4px_4px_10px_#d8e0ea,inset_-4px_-4px_10px_#ffffff] touch-pan-y">
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#EEF2F7] to-transparent" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#EEF2F7] to-transparent" />
 
@@ -140,37 +154,25 @@ export function ToppersSection({
         </div>
       </div>
 
-      {/* GSAP-Managed Video Story Slider */}
-      <div className="mt-10">
+      {/* Touch-Scroll & Auto-Sliding Video Story Slider */}
+      <div
+        className="mt-10"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={() => setIsPaused(true)}
+        onTouchEnd={() => setIsPaused(false)}
+      >
         <div className="mb-4 flex items-center justify-between">
           <span className="font-mono text-[11px] font-semibold tracking-[0.12em] text-slate-500 uppercase">
             Selected Video Stories
           </span>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleSlide("prev")}
-              disabled={slideOffset <= 0}
-              aria-label="Previous stories"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSlide("next")}
-              disabled={slideOffset >= maxOffset}
-              aria-label="Next stories"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
         </div>
 
-        <div ref={storyViewportRef} className="overflow-hidden py-2">
-          <div ref={storyTrackRef} data-gsap="stagger" className="flex w-max gap-5">
+        <div
+          ref={storyViewportRef}
+          className="no-scrollbar overflow-x-auto scroll-smooth py-2 touch-pan-x touch-pan-y"
+        >
+          <div data-gsap="stagger" className="flex w-max gap-5">
             {stories.map((story) => (
               <article
                 key={story.id}
@@ -216,6 +218,28 @@ export function ToppersSection({
               </article>
             ))}
           </div>
+        </div>
+
+        {/* Bottom-Right Slider Controls (Mobile & Desktop) */}
+        <div className="mt-4 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => handleSlide("prev")}
+            disabled={!canScrollPrev}
+            aria-label="Previous stories"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSlide("next")}
+            disabled={!canScrollNext && !canScrollPrev}
+            aria-label="Next stories"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
       </div>
 

@@ -9,7 +9,6 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
-  Compass,
   FileText,
   HelpCircle,
   Layers,
@@ -158,7 +157,6 @@ export function ResourcesDetailClient({
   const tabBarRef = useRef<HTMLDivElement>(null);
   const tabIndicatorRef = useRef<HTMLSpanElement>(null);
   const flashcardRef = useRef<HTMLDivElement>(null);
-  const menuIconRef = useRef<HTMLSpanElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -247,20 +245,6 @@ export function ResourcesDetailClient({
     });
   }, [isFlipped]);
 
-  // GSAP Continuous Rotation on Left-Center Sidebar Menu Icon
-  useEffect(() => {
-    if (!menuIconRef.current) return;
-    const tween = gsap.to(menuIconRef.current, {
-      rotation: 360,
-      duration: 8,
-      repeat: -1,
-      ease: "none",
-    });
-    return () => {
-      tween.kill();
-    };
-  }, []);
-
   // GSAP Dashboard Sidebar Slide-In
   useEffect(() => {
     if (!sidebarOpen || !sidebarRef.current) return;
@@ -337,10 +321,10 @@ export function ResourcesDetailClient({
             </div>
             <div className="leading-none">
               <span className="block text-xs font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
-                POLSCIENCE
+                THE POLSCIENCE
               </span>
               <span className="mt-1 block text-[10px] font-medium text-slate-500">
-                Study Desk App
+                From the desk of Shashank Tyagi
               </span>
             </div>
           </Link>
@@ -602,7 +586,7 @@ export function ResourcesDetailClient({
                     </div>
 
                     <div className="mt-4 flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] font-medium text-slate-500 uppercase">
+                      <span className="truncate font-mono text-[9.5px] font-medium text-slate-500 uppercase sm:text-[10px]">
                         {book.badge}
                       </span>
 
@@ -611,10 +595,10 @@ export function ResourcesDetailClient({
                           href={book.externalUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-[#0F2A56]/20 bg-white p-1 pl-3.5 text-xs font-semibold text-[#0F2A56] shadow-2xs transition-colors hover:border-[#0F2A56]"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#0F2A56]/20 bg-white p-1 pl-2.5 text-[11px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-2xs transition-colors hover:border-[#0F2A56] sm:gap-2 sm:pl-3.5 sm:text-xs"
                         >
                           <span>Watch</span>
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F2A56] text-white">
                             <AgencyArrow className="h-2.5 w-2.5" />
                           </span>
                         </a>
@@ -625,10 +609,10 @@ export function ResourcesDetailClient({
                             e.stopPropagation();
                             setOpenBook(book);
                           }}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0F2A56] p-1 pl-3.5 text-xs font-semibold text-white shadow-xs transition-colors group-hover/btn:bg-[#163A75]"
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#0F2A56] p-1 pl-2.5 text-[11px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors group-hover/btn:bg-[#163A75] sm:gap-2 sm:pl-3.5 sm:text-xs"
                         >
                           <span>Open Book</span>
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#0F2A56]">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[#0F2A56]">
                             <AgencyArrow className="h-2.5 w-2.5" />
                           </span>
                         </button>
@@ -939,7 +923,7 @@ export function ResourcesDetailClient({
                         <button
                           type="button"
                           onClick={() => setOpenBook(linkedBook)}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0F2A56] p-1 pl-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#163A75]"
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#0F2A56] p-1 pl-2.5 text-[11px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-[#163A75] sm:gap-2 sm:pl-3.5 sm:text-xs"
                         >
                           <span>Open Book</span>
                           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#0F2A56]">
@@ -962,16 +946,26 @@ export function ResourcesDetailClient({
         onClose={() => setPricingOpen(false)}
       />
 
-      {/* Left-Center Rotating Menu Trigger (GSAP continuous rotation) */}
+      {/* Docked Left-Edge Editorial Menu Tab */}
       <button
         type="button"
         onClick={() => setSidebarOpen((s) => !s)}
         aria-label="Open study dashboard sidebar"
-        className="fixed top-1/2 left-4 z-40 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/85 bg-[#0F2A56] text-white shadow-[0_12px_30px_rgba(15,42,86,0.3)] backdrop-blur-xl transition-transform hover:scale-105"
+        className="group fixed top-1/2 left-0 z-40 flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-r-2xl border border-l-0 border-white/25 bg-[#0F2A56]/95 py-3 pr-3 pl-2.5 text-white shadow-[0_12px_30px_rgba(15,42,86,0.28)] backdrop-blur-xl transition-all duration-200 hover:bg-[#163A75] hover:pl-3.5"
       >
-        <span ref={menuIconRef} className="inline-flex items-center justify-center">
-          <Compass className="h-5 w-5" />
-        </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5"
+        >
+          <path
+            d="M3 5.5H17M3 10H12.5M3 14.5H17"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        </svg>
       </button>
 
       {/* Dashboard Sidebar Drawer */}
@@ -1000,10 +994,10 @@ export function ResourcesDetailClient({
                   </div>
                   <div className="leading-none">
                     <p className="text-xs font-bold tracking-wider text-[#0F2A56] uppercase">
-                      POLSCIENCE
+                      THE POLSCIENCE
                     </p>
                     <p className="mt-1 text-[10px] text-slate-500">
-                      Study Dashboard
+                      From the desk of Shashank Tyagi
                     </p>
                   </div>
                 </div>

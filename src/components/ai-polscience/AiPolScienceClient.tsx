@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Compass,
   FileUp,
   Lightbulb,
   Loader2,
@@ -169,7 +168,6 @@ export function AiPolScienceClient({
   const [pricingOpen, setPricingOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
 
-  const menuIconRef = useRef<HTMLSpanElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const reportRef = useRef<HTMLDivElement>(null);
@@ -185,19 +183,6 @@ export function AiPolScienceClient({
       setView("hub");
     }
   }, [programParam]);
-
-  useEffect(() => {
-    if (!menuIconRef.current) return;
-    const tween = gsap.to(menuIconRef.current, {
-      rotation: 360,
-      duration: 8,
-      repeat: -1,
-      ease: "none",
-    });
-    return () => {
-      tween.kill();
-    };
-  }, []);
 
   useEffect(() => {
     if (!sidebarOpen || !sidebarRef.current) return;
@@ -606,10 +591,10 @@ export function AiPolScienceClient({
             </div>
             <div className="leading-none">
               <span className="block text-xs font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
-                POLSCIENCE
+                THE POLSCIENCE
               </span>
               <span className="mt-1 block text-[10px] font-medium text-slate-500">
-                AI PolScience Studio
+                From the desk of Shashank Tyagi
               </span>
             </div>
           </Link>
@@ -1457,19 +1442,26 @@ export function AiPolScienceClient({
         onPurchased={() => router.refresh()}
       />
 
-      {/* Left-Center Rotating Menu Trigger */}
+      {/* Docked Left-Edge Editorial Menu Tab */}
       <button
         type="button"
         onClick={() => setSidebarOpen((s) => !s)}
         aria-label="Open study dashboard sidebar"
-        className="fixed top-1/2 left-4 z-40 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/85 bg-[#0F2A56] text-white shadow-[0_12px_30px_rgba(15,42,86,0.3)] backdrop-blur-xl transition-transform hover:scale-105"
+        className="group fixed top-1/2 left-0 z-40 flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-r-2xl border border-l-0 border-white/25 bg-[#0F2A56]/95 py-3 pr-3 pl-2.5 text-white shadow-[0_12px_30px_rgba(15,42,86,0.28)] backdrop-blur-xl transition-all duration-200 hover:bg-[#163A75] hover:pl-3.5"
       >
-        <span
-          ref={menuIconRef}
-          className="inline-flex items-center justify-center"
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          className="h-[18px] w-[18px] transition-transform duration-200 group-hover:translate-x-0.5"
         >
-          <Compass className="h-5 w-5" />
-        </span>
+          <path
+            d="M3 5.5H17M3 10H12.5M3 14.5H17"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        </svg>
       </button>
 
       {/* Dashboard Sidebar */}
@@ -1485,9 +1477,14 @@ export function AiPolScienceClient({
           >
             <div>
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-4">
-                <span className="text-xs font-bold tracking-wider text-[#0F2A56] uppercase">
-                  POLSCIENCE APP
-                </span>
+                <div>
+                  <span className="block text-xs font-bold tracking-wider text-[#0F2A56] uppercase">
+                    THE POLSCIENCE
+                  </span>
+                  <span className="mt-0.5 block text-[10px] text-slate-500">
+                    From the desk of Shashank Tyagi
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(false)}

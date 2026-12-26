@@ -72,29 +72,63 @@ export default async function HomePage() {
 
               <p
                 data-gsap="hero"
-                className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base"
+                className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base"
               >
-                {homeData.hero.description}
+                {homeData.hero.description
+                  .split(/(Shashank Tyagi)/g)
+                  .map((part, idx) =>
+                    part === "Shashank Tyagi" ? (
+                      <span key={idx} className="whitespace-nowrap">
+                        {part}
+                      </span>
+                    ) : (
+                      part
+                    ),
+                  )}
               </p>
 
               <div
                 data-gsap="hero"
                 className="mt-6 flex flex-wrap items-center justify-center gap-3"
               >
-                <Link
-                  href={homeData.hero.primaryCtaHref}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#0F2A56] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#163A75]"
-                >
-                  {homeData.hero.primaryCtaLabel}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href={homeData.hero.secondaryCtaHref}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/95 px-6 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-white"
-                >
-                  <PlayCircle className="h-4 w-4 text-[#0F2A56]" />
-                  {homeData.hero.secondaryCtaLabel}
-                </Link>
+                {homeData.hero.primaryCtaHref.startsWith("http") ? (
+                  <a
+                    href={homeData.hero.primaryCtaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#0F2A56] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#163A75]"
+                  >
+                    {homeData.hero.primaryCtaLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                ) : (
+                  <Link
+                    href={homeData.hero.primaryCtaHref}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#0F2A56] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#163A75]"
+                  >
+                    {homeData.hero.primaryCtaLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
+                {homeData.hero.secondaryCtaHref.startsWith("http") ? (
+                  <a
+                    href={homeData.hero.secondaryCtaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/95 px-6 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-white"
+                  >
+                    <PlayCircle className="h-4 w-4 text-[#0F2A56]" />
+                    {homeData.hero.secondaryCtaLabel}
+                  </a>
+                ) : (
+                  <Link
+                    href={homeData.hero.secondaryCtaHref}
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/95 px-6 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-white"
+                  >
+                    <PlayCircle className="h-4 w-4 text-[#0F2A56]" />
+                    {homeData.hero.secondaryCtaLabel}
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -103,13 +137,13 @@ export default async function HomePage() {
               data-gsap="hero"
               className="relative z-10 mt-8 flex w-full max-w-2xl flex-col divide-y divide-slate-200 rounded-2xl border border-slate-200/90 bg-white/95 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur-md sm:flex-row sm:items-center sm:divide-x sm:divide-y-0"
             >
-            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
-              <div className="flex items-center gap-3">
-                <div className="flex -space-x-2.5">
+            <div className="flex flex-1 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex shrink-0 -space-x-2">
                   {homeStudentThumbnails.map((thumb) => (
                     <div
                       key={thumb.src}
-                      className="relative h-9 w-9 overflow-hidden rounded-full border-2 border-white bg-slate-100 shadow-2xs"
+                      className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-100 shadow-2xs sm:h-9 sm:w-9"
                     >
                       <Image
                         src={thumb.src}
@@ -121,9 +155,9 @@ export default async function HomePage() {
                     </div>
                   ))}
                 </div>
-                <div className="text-left">
+                <div className="min-w-0 text-left">
                   <div className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-600" />
                     <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#0F2A56] uppercase">
                       LIVE · Students Mentored
                     </span>
@@ -134,10 +168,12 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <CountUp
-                end={homeData.hero.studentsCount}
-                className="font-heading text-2xl font-semibold tracking-tight text-[#0F172A] tabular-nums sm:text-[26px]"
-              />
+              <div className="flex items-baseline justify-end border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0">
+                <CountUp
+                  end={homeData.hero.studentsCount}
+                  className="font-heading text-2xl font-semibold tracking-tight text-[#0F172A] tabular-nums sm:text-[26px]"
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-between px-5 py-3.5 sm:w-48 sm:flex-col sm:items-start sm:justify-center">
