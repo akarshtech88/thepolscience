@@ -137,13 +137,16 @@ export default async function HomePage() {
               data-gsap="hero"
               className="relative z-10 mt-8 flex w-full max-w-2xl flex-col divide-y divide-slate-200 rounded-2xl border border-slate-200/90 bg-white/95 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur-md sm:flex-row sm:items-center sm:divide-x sm:divide-y-0"
             >
-            <div className="flex flex-1 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex shrink-0 -space-x-2">
-                  {homeStudentThumbnails.map((thumb) => (
+            <div className="flex flex-1 items-start justify-between gap-2 px-3.5 py-3 sm:items-center sm:gap-4 sm:px-5 sm:py-3.5">
+              <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
+                <div className="flex shrink-0 -space-x-2 pt-0.5 sm:pt-0">
+                  {homeStudentThumbnails.map((thumb, idx) => (
                     <div
                       key={thumb.src}
-                      className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-100 shadow-2xs sm:h-9 sm:w-9"
+                      className={[
+                        "relative h-6 w-6 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-100 shadow-2xs sm:h-9 sm:w-9",
+                        idx >= 3 ? "hidden sm:block" : "",
+                      ].join(" ")}
                     >
                       <Image
                         src={thumb.src}
@@ -156,34 +159,32 @@ export default async function HomePage() {
                   ))}
                 </div>
                 <div className="min-w-0 text-left">
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-600" />
-                    <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#0F2A56] uppercase">
+                  <div className="flex items-center gap-1 sm:gap-1.5">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600 sm:h-2 sm:w-2" />
+                    <span className="whitespace-nowrap font-mono text-[9px] leading-tight font-semibold tracking-[0.03em] text-[#0F2A56] uppercase sm:text-[10px] sm:tracking-[0.08em]">
                       LIVE · Students Mentored
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                  <p className="mt-0.5 text-[10px] leading-tight font-medium text-slate-500 sm:text-[11px]">
                     and counting — online &amp; offline
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-baseline justify-end border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0">
-                <CountUp
-                  end={homeData.hero.studentsCount}
-                  className="font-heading text-2xl font-semibold tracking-tight text-[#0F172A] tabular-nums sm:text-[26px]"
-                />
-              </div>
+              <CountUp
+                end={homeData.hero.studentsCount}
+                className="shrink-0 font-heading text-lg leading-none font-semibold tracking-tight text-[#0F172A] tabular-nums sm:text-[26px]"
+              />
             </div>
 
-            <div className="flex items-center justify-between px-5 py-3.5 sm:w-48 sm:flex-col sm:items-start sm:justify-center">
-              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase">
+            <div className="flex items-center justify-between px-3.5 py-3 sm:w-48 sm:flex-col sm:items-start sm:justify-center sm:px-5 sm:py-3.5">
+              <span className="font-mono text-[9.5px] font-semibold tracking-[0.06em] text-slate-500 uppercase sm:text-[10px] sm:tracking-[0.08em]">
                 UPSC Mentorship
               </span>
               <div className="flex items-baseline gap-1.5">
                 <CountUp
                   end={homeData.hero.yearsCount}
-                  className="font-heading text-2xl font-semibold tracking-tight text-[#0F172A] tabular-nums sm:text-[26px]"
+                  className="font-heading text-lg font-semibold tracking-tight text-[#0F172A] tabular-nums sm:text-[26px]"
                 />
                 <span className="text-xs font-semibold text-[#0F2A56]">
                   Years
