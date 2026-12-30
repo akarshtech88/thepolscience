@@ -6,6 +6,7 @@ import config from "@/payload.config";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CurrentTrackerClient } from "@/components/current-tracker/CurrentTrackerClient";
+import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
 import { ScrollRevealContainer } from "@/components/ui/ScrollRevealContainer";
 import { getCachedCurrentAffairs } from "@/lib/server/publicCache";
 import { buildPageMetadata } from "@/lib/seo";
@@ -59,6 +60,23 @@ export default async function CurrentTrackerPage() {
         createdAt: user.createdAt ?? null,
       }
     : null;
+
+  if (!navUser) {
+    return (
+      <div className="min-h-screen text-[#0F172A]">
+        <Navbar user={null} />
+        <main>
+          <ResourcesAuthGate
+            eyebrow="THE POLSCIENCE · CURRENT AFFAIRS"
+            title="Sign in to access Current Affairs Tracker"
+            description="Sign in with your Gmail account to read daily curated PSIR & GS Current Affairs briefs, thinker linkages, and expected Mains questions."
+            nextPath="/current-tracker"
+          />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen text-[#0F172A]">

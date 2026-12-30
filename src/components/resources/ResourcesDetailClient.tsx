@@ -30,6 +30,7 @@ import type {
   TrackContent,
 } from "@/data/resourcesData";
 import { PdfFlipbookModal } from "@/components/resources/PdfFlipbookModal";
+import { GoogleAuthModal } from "@/components/auth/GoogleAuthModal";
 import { ClassNotesPricingModal } from "@/components/ClassNotesPricingModal";
 import type { NavbarUser } from "@/components/Navbar";
 
@@ -98,9 +99,10 @@ export function ResourcesDetailClient({
   const initialTrack: ResourceTrack =
     trackParam === "ugc" || trackParam === "gs2" ? trackParam : "psir";
   const initialSubTab: ResourceSubTab =
-    subtabParam === "pyqs" ||
-    subtabParam === "flashcards" ||
-    subtabParam === "mcqs"
+    user &&
+    (subtabParam === "pyqs" ||
+      subtabParam === "flashcards" ||
+      subtabParam === "mcqs")
       ? subtabParam
       : "notes";
 
@@ -173,14 +175,20 @@ export function ResourcesDetailClient({
 
   useEffect(() => {
     if (
-      subtabParam === "notes" ||
       subtabParam === "pyqs" ||
       subtabParam === "flashcards" ||
       subtabParam === "mcqs"
     ) {
+      if (!user) {
+        setActiveSubTab("notes");
+        openAuthModal(`/resources?track=${initialTrack}&subtab=${subtabParam}`);
+        return;
+      }
       setActiveSubTab(subtabParam);
+    } else if (subtabParam === "notes") {
+      setActiveSubTab("notes");
     }
-  }, [subtabParam]);
+  }, [subtabParam, user, initialTrack]);
 
   // GSAP Header Entrance (Blur Reveal)
   useEffect(() => {
@@ -265,17 +273,42 @@ export function ResourcesDetailClient({
   const currentFlashcard =
     trackData.flashcards[cardIndex % trackData.flashcards.length];
 
+  const openAuthModal = (nextUrl: string) => {
+    window.dispatchEvent(
+      new CustomEvent("polscience:open-auth", {
+        detail: { next: nextUrl },
+      }),
+    );
+  };
+
+  const visibleSubTabs =
+    activeTrack === "ugc"
+      ? subTabs.filter((t) => t.key !== "pyqs")
+      : subTabs;
+
+  useEffect(() => {
+    if (activeTrack === "ugc" && activeSubTab === "pyqs") {
+      setActiveSubTab("notes");
+    }
+  }, [activeTrack, activeSubTab]);
+
   const switchTrack = (track: ResourceTrack) => {
     setActiveTrack(track);
+    const nextSub = track === "ugc" && activeSubTab === "pyqs" ? "notes" : activeSubTab;
+    if (nextSub !== activeSubTab) setActiveSubTab(nextSub);
     setCardIndex(0);
     setIsFlipped(false);
     setExpandedPyq(null);
-    router.replace(`/resources?track=${track}&subtab=${activeSubTab}`, {
+    router.replace(`/resources?track=${track}&subtab=${nextSub}`, {
       scroll: false,
     });
   };
 
   const switchSubTab = (subtab: ResourceSubTab) => {
+    if (!user && subtab !== "notes") {
+      openAuthModal(`/resources?track=${activeTrack}&subtab=${subtab}`);
+      return;
+    }
     setActiveSubTab(subtab);
     router.replace(`/resources?track=${activeTrack}&subtab=${subtab}`, {
       scroll: false,
@@ -352,14 +385,33 @@ export function ResourcesDetailClient({
 
             <Link
               href="/current-tracker"
+              onClick={(e) => {
+                if (!user) {
+                  e.preventDefault();
+                  openAuthModal("/current-tracker");
+                }
+              }}
               className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-emerald-50 sm:inline-flex"
             >
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
               </span>
-              <span>Current Tracker</span>
+              <span>Current Affairs Tracker</span>
             </Link>
+
+            {!user && (
+              <button
+                type="button"
+                onClick={() => openAuthModal(`/resources?track=${activeTrack}&subtab=${activeSubTab}`)}
+                className="group/btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#0F2A56]/20 bg-white/80 p-1 pl-2.5 text-[11px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56] hover:bg-white sm:gap-2 sm:pl-3.5 sm:text-xs"
+              >
+                <span>Sign In</span>
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F2A56] text-white sm:h-6 sm:w-6">
+                  <AgencyArrow className="h-3 w-3" />
+                </span>
+              </button>
+            )}
 
             {/* User Profile Avatar + Hover Badge */}
             {user && (
@@ -527,7 +579,7 @@ export function ResourcesDetailClient({
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-xl bg-[#0F2A56] shadow-xs"
               />
-              {subTabs.map((tab) => {
+              {visibleSubTabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeSubTab === tab.key;
                 return (
@@ -620,8 +672,17 @@ export function ResourcesDetailClient({
                       ) : book.pdfUrl ? (
                         <button
                           type="button"
+                          onMouseEnter={() => {
+                            if (user) {
+                              fetch(encodeURI(book.pdfUrl)).catch(() => {});
+                            }
+                          }}
                           onClick={(e) => {
                             e.stopPropagation();
+                            if (!user) {
+                              openAuthModal(`/resources?track=${activeTrack}&subtab=notes`);
+                              return;
+                            }
                             setOpenBook(book);
                           }}
                           className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#0F2A56] p-1 pl-2.5 text-[11px] font-semibold whitespace-nowrap text-white shadow-xs transition-colors group-hover/btn:bg-[#163A75] sm:gap-2 sm:pl-3.5 sm:text-xs"
@@ -1072,7 +1133,7 @@ export function ResourcesDetailClient({
                   Modules
                 </p>
                 <div className="mt-2 space-y-1">
-                  {subTabs.map((tab) => {
+                  {visibleSubTabs.map((tab) => {
                     const Icon = tab.icon;
                     const active = activeSubTab === tab.key;
                     const isLocked =
@@ -1104,6 +1165,36 @@ export function ResourcesDetailClient({
                   })}
                 </div>
               </div>
+              {/* Quick Navigation (Answer Evaluation + Current Affairs Tracker) */}
+              <div className="mt-6 border-t border-slate-200/75 pt-5">
+                <p className="px-2 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                  Preparation Tools
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  <Link
+                    href="/answer-evaluation"
+                    onClick={() => setSidebarOpen(false)}
+                    className="flex items-center gap-2 rounded-xl border border-[#0F2A56]/15 bg-[#EFF6FF]/70 px-3 py-2 text-xs font-semibold text-[#0F2A56] transition-colors hover:bg-[#EFF6FF]"
+                  >
+                    <PenLine className="h-3.5 w-3.5" />
+                    <span>Answer Evaluation</span>
+                  </Link>
+                  <Link
+                    href="/current-tracker"
+                    onClick={(e) => {
+                      setSidebarOpen(false);
+                      if (!user) {
+                        e.preventDefault();
+                        openAuthModal("/current-tracker");
+                      }
+                    }}
+                    className="flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-50"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    <span>Current Affairs Tracker</span>
+                  </Link>
+                </div>
+              </div>
             </div>
 
             {/* Sidebar User Summary */}
@@ -1123,6 +1214,8 @@ export function ResourcesDetailClient({
           </aside>
         </div>
       )}
+
+      {!user && <GoogleAuthModal />}
     </div>
   );
 }

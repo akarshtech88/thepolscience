@@ -54,6 +54,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   entries.push(
     {
+      url: `${siteUrl}/courses`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    {
       url: `${siteUrl}/current-tracker`,
       lastModified: latestAffairDate,
       changeFrequency: "daily",

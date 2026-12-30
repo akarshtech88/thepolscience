@@ -195,7 +195,7 @@ export const helpSupportData: HelpSupportContent = {
       ],
     },
   ],
-  contactEmail: "support@thepolscience.com",
+  contactEmail: "",
   queryTopics: [
     "Answer Evaluation",
     "Current Tracker",

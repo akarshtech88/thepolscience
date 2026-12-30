@@ -358,11 +358,11 @@ export function HelpSupportClient({
               Answer Evaluation, Study Desk PDFs, Current Tracker, and account access.
             </p>
             <a
-              href={`mailto:${content.contactEmail}?subject=PolScience%20Student%20Query`}
+              href="#support-ticket-form"
               className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
             >
               <Mail className="h-3.5 w-3.5" />
-              <span>{content.contactEmail}</span>
+              <span>Raise a support ticket</span>
             </a>
           </div>
 
@@ -408,6 +408,7 @@ export function HelpSupportClient({
 
         {/* Real Send Us a Message Form */}
         <form
+          id="support-ticket-form"
           onSubmit={handleSendMessage}
           className="mt-6 rounded-[28px] border border-white/85 bg-white/80 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl sm:p-8"
         >

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Source_Serif_4, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import { NewYearSaleOverlay } from "@/components/offers/NewYearSaleOverlay";
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_TITLE,
@@ -111,6 +112,7 @@ export default function RootLayout({
         </div>
 
         {children}
+        <NewYearSaleOverlay />
       </body>
     </html>
   );

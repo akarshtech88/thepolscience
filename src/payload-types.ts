@@ -152,6 +152,7 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
+  phone?: string | null;
   role?: ('student' | 'admin') | null;
   avatarUrl?: string | null;
   authProvider?: ('google' | 'email') | null;
@@ -512,6 +513,7 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  phone?: T;
   role?: T;
   avatarUrl?: T;
   authProvider?: T;

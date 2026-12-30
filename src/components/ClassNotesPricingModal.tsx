@@ -356,8 +356,8 @@ export function ClassNotesPricingModal({
                   Complete PSIR Coverage
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Point-by-point comparison with a verified topper script or a
-                  model answer — coverage, structure and linkages.
+                  Point-by-point comparison against a model answer — coverage,
+                  structure and linkages.
                 </p>
               </div>
             </div>

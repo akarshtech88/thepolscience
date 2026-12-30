@@ -65,7 +65,7 @@ export function ToppersSection({
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
   const storyTrackRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
-  const targetOffsetRef = useRef<number | null>(null);
+  const stepRemainingRef = useRef(0);
   const dragStateRef = useRef<{
     isDragging: boolean;
     startX: number;
@@ -118,8 +118,7 @@ export function ToppersSection({
   const handleSlide = useCallback(
     (direction: "prev" | "next") => {
       const step = window.innerWidth < 640 ? 320 : 345;
-      const base = targetOffsetRef.current ?? offsetRef.current;
-      targetOffsetRef.current = direction === "next" ? base + step : base - step;
+      stepRemainingRef.current += direction === "next" ? step : -step;
     },
     [],
   );
@@ -141,16 +140,15 @@ export function ToppersSection({
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      if (targetOffsetRef.current !== null) {
-        const diff = targetOffsetRef.current - offsetRef.current;
-        if (Math.abs(diff) < 0.5) {
-          applyTransform(targetOffsetRef.current);
-          targetOffsetRef.current = null;
-        } else {
-          applyTransform(offsetRef.current + diff * Math.min(1, dt * 10));
+      if (Math.abs(stepRemainingRef.current) > 0.5) {
+        const delta = stepRemainingRef.current * Math.min(1, dt * 10);
+        stepRemainingRef.current -= delta;
+        applyTransform(offsetRef.current + delta);
+      } else {
+        stepRemainingRef.current = 0;
+        if (!isPaused && !activeStory && !dragStateRef.current.isDragging) {
+          applyTransform(offsetRef.current + speedPxPerSec * dt);
         }
-      } else if (!isPaused && !activeStory && !dragStateRef.current.isDragging) {
-        applyTransform(offsetRef.current + speedPxPerSec * dt);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -244,7 +242,7 @@ export function ToppersSection({
         <div
           className="overflow-hidden py-2 select-none"
           onPointerDown={(e) => {
-            targetOffsetRef.current = null;
+            stepRemainingRef.current = 0;
             dragStateRef.current = {
               isDragging: true,
               startX: e.clientX,
@@ -259,6 +257,9 @@ export function ToppersSection({
             applyTransform(dragStateRef.current.startOffset - dx);
           }}
           onPointerUp={() => {
+            dragStateRef.current.isDragging = false;
+          }}
+          onPointerLeave={() => {
             dragStateRef.current.isDragging = false;
           }}
           onPointerCancel={() => {

@@ -4,22 +4,34 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 
-export function ResourcesAuthGate() {
+interface ResourcesAuthGateProps {
+  title?: string;
+  description?: string;
+  nextPath?: string;
+  eyebrow?: string;
+}
+
+export function ResourcesAuthGate({
+  title = "Sign in to access Study Desk",
+  description = "Sign in with your Gmail account to open PSIR short notes, PYQs, flashcards, MCQs, and Answer Evaluation.",
+  nextPath = "/resources",
+  eyebrow = "THE POLSCIENCE · STUDY DESK",
+}: ResourcesAuthGateProps) {
   useEffect(() => {
     const timer = setTimeout(() => {
       window.dispatchEvent(
         new CustomEvent("polscience:open-auth", {
-          detail: { next: "/resources" },
+          detail: { next: nextPath },
         }),
       );
     }, 150);
     return () => clearTimeout(timer);
-  }, []);
+  }, [nextPath]);
 
   const openLogin = () => {
     window.dispatchEvent(
       new CustomEvent("polscience:open-auth", {
-        detail: { next: "/resources" },
+        detail: { next: nextPath },
       }),
     );
   };
@@ -31,14 +43,13 @@ export function ResourcesAuthGate() {
           <Lock className="h-5 w-5" />
         </div>
         <p className="mt-4 font-mono text-[10px] font-bold tracking-[0.16em] text-[#0F766E] uppercase">
-          THE POLSCIENCE · STUDY DESK
+          {eyebrow}
         </p>
         <h1 className="mt-1.5 font-heading text-2xl font-semibold tracking-tight text-[#0F172A]">
-          Sign in to access Study Desk
+          {title}
         </h1>
         <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
-          Sign in with your Gmail account to open PSIR short notes, PYQs,
-          flashcards, MCQs, and Answer Evaluation.
+          {description}
         </p>
 
         <div className="mt-6 flex flex-col gap-2.5">

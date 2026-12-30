@@ -432,10 +432,10 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             href={encodeURI(book.pdfUrl)}
             download
             aria-label="Download PDF"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/85 px-3.5 text-xs font-semibold text-[#0F172A] shadow-2xs transition-colors hover:bg-white"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0F2A56] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#163A75]"
           >
             <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Download</span>
+            <span>Download PDF</span>
           </a>
 
           <button
@@ -505,6 +505,15 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
           }
         }}
       >
+        {(loading || (!bookReady && !error)) && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 text-slate-600">
+            <Loader2 className="h-7 w-7 animate-spin text-[#0F2A56]" />
+            <p className="font-mono text-xs tracking-wider uppercase">
+              Opening book...
+            </p>
+          </div>
+        )}
+
         {error && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
             <p className="text-sm text-slate-700">{error}</p>

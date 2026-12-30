@@ -58,6 +58,11 @@ export async function GET(req: NextRequest) {
       limit: 1,
     });
 
+    const rawPendingPhone =
+      req.cookies.get("polscience_pending_phone")?.value?.trim() || "";
+    const pendingPhone =
+      rawPendingPhone.replace(/\D/g, "").length >= 7 ? rawPendingPhone : "";
+
     const tempPassword = crypto.randomBytes(24).toString("hex");
     const adminEmails = (process.env.ADMIN_EMAILS || "")
       .split(",")
@@ -73,6 +78,7 @@ export async function GET(req: NextRequest) {
           email,
           password: tempPassword,
           name: profile?.name || email.split("@")[0],
+          ...(pendingPhone ? { phone: pendingPhone } : {}),
           avatarUrl: profile?.picture || "",
           role: shouldBeAdmin ? "admin" : "student",
           authProvider: "google",
@@ -87,6 +93,7 @@ export async function GET(req: NextRequest) {
         data: {
           password: tempPassword,
           name: existing.docs[0].name || profile?.name,
+          ...(pendingPhone ? { phone: pendingPhone } : {}),
           avatarUrl: profile?.picture || existing.docs[0].avatarUrl,
           loginAttempts: 0,
           lockUntil: null,
@@ -123,6 +130,7 @@ export async function GET(req: NextRequest) {
       path: "/",
       maxAge: 60 * 60 * 24 * 90,
     });
+    response.cookies.delete("polscience_pending_phone");
 
     return response;
   } catch (err) {

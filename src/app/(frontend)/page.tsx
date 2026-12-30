@@ -82,11 +82,6 @@ export default async function HomePage() {
           name: "Shashank Tyagi",
           jobTitle: "UPSC PSIR & Polity Mentor",
         },
-        contactPoint: {
-          "@type": "ContactPoint",
-          email: "support@thepolscience.com",
-          contactType: "customer support",
-        },
       },
       {
         "@type": "WebSite",

@@ -5,6 +5,7 @@ export function PolSciencePageLoader() {
     <div
       role="status"
       aria-label="Loading PolScience"
+      data-polscience-loader="true"
       className="flex min-h-[100dvh] w-full items-center justify-center  px-4 "
     >
       <style>{`

@@ -26,6 +26,8 @@ import {
   X,
 } from "lucide-react";
 import { gsap } from "@/lib/gsap";
+import { NewYearSaleBanner } from "@/components/offers/NewYearSaleBanner";
+import { GoogleAuthModal } from "@/components/auth/GoogleAuthModal";
 import type {
   ActiveUserPackSummary,
   AiPolScienceHubContent,
@@ -97,7 +99,7 @@ function formatScheduleDate(dateStr: string) {
 }
 
 interface AiPolScienceClientProps {
-  user: NavbarUser;
+  user?: NavbarUser | null;
   topics: PublicAnswerTopic[];
   dailySchedules: PublicDailyScheduleItem[];
   packs: PublicPackItem[];
@@ -124,9 +126,10 @@ export function AiPolScienceClient({
   const programParam = searchParams.get("program");
 
   const initialView: ProgramView =
-    programParam === "daily-answer-writing" ||
-    programParam === "complete-coverage" ||
-    programParam === "gs-daily"
+    user &&
+    (programParam === "daily-answer-writing" ||
+      programParam === "complete-coverage" ||
+      programParam === "gs-daily")
       ? programParam
       : "hub";
 
@@ -173,15 +176,16 @@ export function AiPolScienceClient({
 
   useEffect(() => {
     if (
-      programParam === "daily-answer-writing" ||
-      programParam === "complete-coverage" ||
-      programParam === "gs-daily"
+      user &&
+      (programParam === "daily-answer-writing" ||
+        programParam === "complete-coverage" ||
+        programParam === "gs-daily")
     ) {
       setView(programParam);
     } else {
       setView("hub");
     }
-  }, [programParam]);
+  }, [programParam, user]);
 
   useEffect(() => {
     if (!sidebarOpen || !sidebarRef.current) return;
@@ -270,7 +274,19 @@ export function AiPolScienceClient({
     }
   };
 
+  const openAuthModal = (nextUrl: string) => {
+    window.dispatchEvent(
+      new CustomEvent("polscience:open-auth", {
+        detail: { next: nextUrl },
+      }),
+    );
+  };
+
   const navigateProgram = (nextView: ProgramView) => {
+    if (!user && nextView !== "hub") {
+      openAuthModal(`/answer-evaluation?program=${nextView}`);
+      return;
+    }
     stopPolling();
     setEvaluating(false);
     setView(nextView);
@@ -355,7 +371,7 @@ export function AiPolScienceClient({
   const profilePlanLabel =
     allActivePacks.length > 0
       ? allActivePacks.map((p) => p.packName).join(", ")
-      : user.plan === "pro"
+      : user?.plan === "pro"
         ? "Pro Pack"
         : "Free";
 
@@ -363,9 +379,9 @@ export function AiPolScienceClient({
     ? answerText.trim().split(/\s+/).length
     : 0;
 
-  const displayName = user.name || user.email.split("@")[0] || "Aspirant";
+  const displayName = user?.name || user?.email?.split("@")[0] || "Aspirant";
   const initial = displayName.charAt(0).toUpperCase();
-  const formattedJoined = user.createdAt
+  const formattedJoined = user?.createdAt
     ? new Date(user.createdAt).toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
@@ -610,118 +626,126 @@ export function AiPolScienceClient({
 
             <Link
               href="/current-tracker"
+              onClick={(e) => {
+                if (!user) {
+                  e.preventDefault();
+                  openAuthModal("/current-tracker");
+                }
+              }}
               className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-emerald-50 sm:inline-flex"
             >
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
               </span>
-              <span>Current Tracker</span>
+              <span>Current Affairs Tracker</span>
             </Link>
 
-            <div
-              onMouseEnter={() => setProfileOpen(true)}
-              onMouseLeave={() => setProfileOpen(false)}
-              className="relative"
-            >
-              <Link
-                href="/profile"
-                className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 p-1 shadow-xs transition-all hover:border-[#0F2A56]/30 hover:bg-white md:pr-3"
+            {user ? (
+              <div
+                onMouseEnter={() => setProfileOpen(true)}
+                onMouseLeave={() => setProfileOpen(false)}
+                className="relative"
               >
-                <span className="relative h-7 w-7 shrink-0">
-                  <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
-                    {user.avatarUrl && !imgError ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={user.avatarUrl}
-                        alt={displayName}
-                        referrerPolicy="no-referrer"
-                        onError={() => setImgError(true)}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      initial
-                    )}
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 p-1 shadow-xs transition-all hover:border-[#0F2A56]/30 hover:bg-white md:pr-3"
+                >
+                  <span className="relative h-7 w-7 shrink-0">
+                    <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
+                      {user.avatarUrl && !imgError ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={user.avatarUrl}
+                          alt={displayName}
+                          referrerPolicy="no-referrer"
+                          onError={() => setImgError(true)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        initial
+                      )}
+                    </span>
+                    <span className="absolute -right-0.5 -bottom-0.5 z-10 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
                   </span>
-                  <span className="absolute -right-0.5 -bottom-0.5 z-10 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
-                </span>
-                <span className="hidden max-w-[110px] truncate text-xs font-semibold text-[#0F2A56] md:inline">
-                  {displayName}
-                </span>
-              </Link>
+                  <span className="hidden max-w-[110px] truncate text-xs font-semibold text-[#0F2A56] md:inline">
+                    {displayName}
+                  </span>
+                </Link>
 
-              {profileOpen && (
-                <div className="absolute top-full right-0 z-50 w-72 pt-2">
-                  <div className="rounded-[22px] border border-white/90 bg-white/95 p-4 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
-                    <div className="flex items-center gap-3 border-b border-slate-200/70 pb-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-sm font-bold text-white">
-                        {user.avatarUrl && !imgError ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={user.avatarUrl}
-                            alt={displayName}
-                            referrerPolicy="no-referrer"
-                            onError={() => setImgError(true)}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          initial
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-[#0F172A]">
-                          {displayName}
-                        </p>
-                        <p className="truncate text-[11px] text-slate-500">
-                          {user.email}
-                        </p>
+                {profileOpen && (
+                  <div className="absolute top-full right-0 z-50 w-72 pt-2">
+                    <div className="rounded-[22px] border border-white/90 bg-white/95 p-4 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
+                      <div className="flex items-center gap-3 border-b border-slate-200/70 pb-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-sm font-bold text-white">
+                          {user.avatarUrl && !imgError ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={user.avatarUrl}
+                              alt={displayName}
+                              referrerPolicy="no-referrer"
+                              onError={() => setImgError(true)}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            initial
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[#0F172A]">
+                            {displayName}
+                          </p>
+                          <p className="truncate text-[11px] text-slate-500">
+                            {user.email}
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="mt-3 space-y-2 text-xs text-slate-600">
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5 text-[#0F2A56]" />
-                          Joined
-                        </span>
-                        <span className="font-mono text-[11px] font-medium text-[#0F172A]">
-                          {formattedJoined}
-                        </span>
+                      <div className="mt-3 space-y-2 text-xs text-slate-600">
+                        <div className="flex items-center justify-between">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-[#0F2A56]" />
+                            Joined
+                          </span>
+                          <span className="font-mono text-[11px] font-medium text-[#0F172A]">
+                            {formattedJoined}
+                          </span>
+                        </div>
                       </div>
-                      {/* Plan row hidden in Free Hobby mode
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5">
-                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                          Plan
-                        </span>
-                        <span className="max-w-[140px] truncate rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0F2A56] uppercase">
-                          {profilePlanLabel}
-                        </span>
-                      </div>
-                      */}
-                    </div>
 
-                    <div className="mt-4 flex flex-col gap-1 border-t border-slate-200/70 pt-3">
-                      <Link
-                        href="/profile"
-                        className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#0F2A56] hover:bg-slate-100/80"
-                      >
-                        <UserIcon className="h-3.5 w-3.5" />
-                        <span>User Profile</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>Sign Out</span>
-                      </button>
+                      <div className="mt-4 flex flex-col gap-1 border-t border-slate-200/70 pt-3">
+                        <Link
+                          href="/profile"
+                          className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#0F2A56] hover:bg-slate-100/80"
+                        >
+                          <UserIcon className="h-3.5 w-3.5" />
+                          <span>User Profile</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal("/answer-evaluation")}
+                className="group/btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#0F2A56]/20 bg-white/80 p-1 pl-2.5 text-[11px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56] hover:bg-white sm:gap-2 sm:pl-3.5 sm:text-xs"
+              >
+                <span>Sign In</span>
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F2A56] text-white sm:h-6 sm:w-6">
+                  <AgencyArrow />
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -743,11 +767,18 @@ export function AiPolScienceClient({
                 {hubContent.heading}
               </h1>
               <p className="mt-3 text-sm text-slate-600 sm:text-base">
-                {hubContent.description}
+                {hubContent.description.replace(
+                  /topper['’]?s?\s+script\s+or\s+/gi,
+                  "",
+                )}
               </p>
             </header>
 
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="mt-8">
+              <NewYearSaleBanner />
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
               {/* Card 1: PSIR Daily Answer Writing */}
               <article
                 data-hub-card
@@ -1495,29 +1526,62 @@ export function AiPolScienceClient({
                   className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-[#0F2A56] px-3 py-2.5 text-left text-xs font-semibold text-white"
                 >
                   <PenLine className="h-4 w-4" />
-                  <span>Answer Evaluation Programmes</span>
+                  <span>Answer Evaluation</span>
                 </button>
                 <Link
-                  href="/profile"
+                  href="/current-tracker"
+                  onClick={(e) => {
+                    setSidebarOpen(false);
+                    if (!user) {
+                      e.preventDefault();
+                      openAuthModal("/current-tracker");
+                    }
+                  }}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
-                  <UserIcon className="h-4 w-4 text-[#0F2A56]" />
-                  <span>User Profile</span>
+                  <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <span>Current Affairs Tracker</span>
                 </Link>
+                {user ? (
+                  <Link
+                    href="/profile"
+                    onClick={() => setSidebarOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <UserIcon className="h-4 w-4 text-[#0F2A56]" />
+                    <span>User Profile</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      openAuthModal("/answer-evaluation");
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-[#0F2A56]/20 bg-[#EFF6FF] px-3 py-2.5 text-left text-xs font-semibold text-[#0F2A56]"
+                  >
+                    <UserIcon className="h-4 w-4" />
+                    <span>Sign In with Gmail</span>
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-3.5">
-              <p className="truncate text-xs font-semibold text-[#0F172A]">
-                {displayName}
-              </p>
-              <p className="truncate text-[11px] text-slate-500">
-                {user.email}
-              </p>
-            </div>
+            {user && (
+              <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-3.5">
+                <p className="truncate text-xs font-semibold text-[#0F172A]">
+                  {displayName}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {user.email}
+                </p>
+              </div>
+            )}
           </aside>
         </div>
       )}
+
+      {!user && <GoogleAuthModal />}
     </div>
   );
 }

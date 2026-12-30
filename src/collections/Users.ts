@@ -16,6 +16,11 @@ export const Users: CollectionConfig = {
       type: 'text',
     },
     {
+      name: 'phone',
+      type: 'text',
+      label: 'Phone Number',
+    },
+    {
       name: 'role',
       type: 'select',
       defaultValue: 'student',

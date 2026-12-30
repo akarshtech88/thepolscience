@@ -212,6 +212,8 @@ export function Navbar({ user, userEmail }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const authBackdropRef = useRef<HTMLDivElement>(null);
   const authCardRef = useRef<HTMLDivElement>(null);
 
@@ -304,6 +306,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
       const custom = event as CustomEvent<{ next?: string }>;
       setPendingNext(custom.detail?.next ?? null);
       setGoogleNotice(null);
+      setPhoneError(null);
       setAuthModalOpen(true);
     };
     window.addEventListener("polscience:open-auth", handleOpenAuth);
@@ -337,8 +340,26 @@ export function Navbar({ user, userEmail }: NavbarProps) {
     setAuthModalOpen(true);
   };
 
+  const isAnswerEvalAuth = (pendingNext || "").startsWith("/answer-evaluation");
+
   const handleGoogleSignIn = () => {
     setGoogleNotice(null);
+    if (isAnswerEvalAuth) {
+      const digits = phone.replace(/\D/g, "");
+      if (digits.length !== 10) {
+        setPhoneError("Please enter a valid 10-digit phone number.");
+        return;
+      }
+      setPhoneError(null);
+      setGoogleLoading(true);
+      const next = pendingNext || "/resources";
+      window.location.assign(
+        `/api/auth/google?next=${encodeURIComponent(next)}&redirect=1&phone=${encodeURIComponent(digits)}`,
+      );
+      return;
+    }
+
+    setPhoneError(null);
     setGoogleLoading(true);
     const next = pendingNext || "/resources";
     window.location.assign(
@@ -370,10 +391,10 @@ export function Navbar({ user, userEmail }: NavbarProps) {
         <div className="relative mx-auto max-w-6xl">
           <div
             className={[
-              "mx-auto flex items-center justify-between gap-2 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-[max-width,padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[max-width] sm:gap-3",
+              "mx-auto flex items-center justify-between gap-1.5 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-[max-width,padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[max-width] sm:gap-2",
               isScrolled
-                ? "max-w-[min(100%,1060px)] rounded-full px-3 py-1.5 shadow-[0_14px_42px_rgba(15,23,42,0.12)] sm:px-3.5"
-                : "max-w-[min(100%,1240px)] rounded-full px-3 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)] sm:px-4",
+                ? "max-w-[min(100%,1260px)] rounded-full px-2.5 py-1.5 shadow-[0_14px_42px_rgba(15,23,42,0.12)] sm:px-3.5"
+                : "max-w-[min(100%,1360px)] rounded-full px-3 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)] sm:px-4",
             ].join(" ")}
           >
             {/* Brand Lockup */}
@@ -411,29 +432,22 @@ export function Navbar({ user, userEmail }: NavbarProps) {
             {/* Center Navigation: All Home Page Nav Links */}
             <nav
               aria-label="Primary"
-              className="hidden items-center gap-1 lg:flex"
+              className="hidden shrink-0 items-center gap-0.5 lg:flex xl:gap-1"
             >
               {resourceNavTabs.map((tab) => {
-                const isActive = openDropdown === tab.key;
                 const href = `/resources?track=${tab.key}&subtab=notes`;
                 return (
                   <div
                     key={tab.key}
-                    onMouseEnter={() => setOpenDropdown(tab.key)}
+                    /* onMouseEnter={() => setOpenDropdown(tab.key)} */
                     className="relative"
                   >
                     <Link
                       href={href}
-                      onClick={(e) => handleProtectedNav(e, href)}
-                      className={[
-                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-200",
-                        isActive
-                          ? "bg-white/90 text-[#0F2A56] shadow-xs"
-                          : "text-slate-700 hover:bg-white/75 hover:text-[#0F2A56]",
-                      ].join(" ")}
+                      className="inline-flex items-center gap-1 rounded-full px-1.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-slate-700 transition-colors duration-200 hover:bg-white/75 hover:text-[#0F2A56] xl:px-2 xl:text-[12.5px]"
                     >
                       <span>{tab.label}</span>
-                      <svg
+                      {/* <svg
                         aria-hidden="true"
                         viewBox="0 0 16 16"
                         fill="none"
@@ -449,22 +463,29 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         />
-                      </svg>
+                      </svg> */}
                     </Link>
                   </div>
                 );
               })}
 
-              <div className="relative isolate rounded-full">
+              <Link
+                href="/courses"
+                onMouseEnter={() => setOpenDropdown(null)}
+                className="inline-flex items-center rounded-full px-1.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-slate-700 transition-colors duration-200 hover:bg-white/75 hover:text-[#0F2A56] xl:px-2 xl:text-[12.5px]"
+              >
+                Live Courses
+              </Link>
+
+              <div className="relative isolate mx-0.5 shrink-0 rounded-full xl:mx-1">
                 <div
                   aria-hidden="true"
                   className="animate-glow-tr-bl pointer-events-none absolute -inset-0.5 z-0 rounded-full opacity-80 blur-[5px]"
                 />
                 <Link
                   href="/answer-evaluation"
-                  onClick={(e) => handleProtectedNav(e, "/answer-evaluation")}
                   onMouseEnter={() => setOpenDropdown(null)}
-                  className="group/btn relative z-10 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 py-1 pr-1 pl-3 text-[12.5px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-2xs transition-colors duration-200 hover:border-[#0F2A56]/30 hover:bg-white"
+                  className="group/btn relative z-10 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 py-1 pr-1 pl-2.5 text-[11.5px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-2xs transition-colors duration-200 hover:border-[#0F2A56]/30 hover:bg-white xl:gap-2 xl:pl-3 xl:text-[12.5px]"
                 >
                   <PenLine className="h-3.5 w-3.5 shrink-0 text-[#0F2A56]" />
                   <span>Answer Evaluation</span>
@@ -476,21 +497,22 @@ export function Navbar({ user, userEmail }: NavbarProps) {
 
               <Link
                 href="/current-tracker"
+                onClick={(e) => handleProtectedNav(e, "/current-tracker")}
                 onMouseEnter={() => setOpenDropdown(null)}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-slate-700 transition-colors duration-200 hover:bg-white/75 hover:text-[#0F2A56]"
+                className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-slate-700 transition-colors duration-200 hover:bg-white/75 hover:text-[#0F2A56] xl:px-2 xl:text-[12.5px]"
               >
                 <span className="relative flex h-2 w-2 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
                 </span>
-                <span>Current Tracker</span>
+                <span>Current Affairs Tracker</span>
               </Link>
             </nav>
 
             {/* Right Action: User Avatar + Hover Profile Badge OR Sign In Button */}
             <div
               onMouseEnter={() => setOpenDropdown(null)}
-              className="flex shrink-0 items-center gap-1.5 sm:gap-2"
+              className="flex shrink-0 items-center gap-1.5 sm:ml-1 sm:gap-2"
             >
               {activeUser ? (
                 <div
@@ -521,7 +543,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                       </span>
                       <span className="absolute -right-0.5 -bottom-0.5 z-10 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
                     </span>
-                    <span className="hidden max-w-[100px] truncate text-xs font-semibold text-[#0F2A56] sm:inline">
+                    <span className="hidden max-w-[84px] truncate text-xs font-semibold text-[#0F2A56] sm:inline xl:max-w-[110px]">
                       {displayName}
                     </span>
                   </button>
@@ -649,118 +671,13 @@ export function Navbar({ user, userEmail }: NavbarProps) {
             </div>
           </div>
 
-          {/* Hover Card Dropdown for Resource Tabs */}
+          {/* Hover Card Dropdown for Resource Tabs (commented out)
           {activeDropdownData && (
             <div className="pointer-events-none absolute top-full right-0 left-0 z-40 hidden pt-2.5 lg:block">
-              <div
-                onMouseLeave={() => setOpenDropdown(null)}
-                className="pointer-events-auto mx-auto max-w-4xl rounded-[26px] border border-white/75 bg-white/45 p-5 shadow-[0_24px_60px_rgba(15,23,42,0.14)] backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45"
-              >
-                <div className="mb-4 flex items-center justify-between border-b border-slate-200/60 pb-3">
-                  <div>
-                    <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#0F2A56]/80 uppercase">
-                      {activeDropdownData.eyebrow}
-                    </p>
-                    <h3 className="mt-0.5 font-heading text-base font-semibold text-[#0F172A]">
-                      {activeDropdownData.heading}
-                    </h3>
-                  </div>
-                  <Link
-                    href={`/resources?track=${activeDropdownData.key}&subtab=notes`}
-                    onClick={(e) =>
-                      handleProtectedNav(
-                        e,
-                        `/resources?track=${activeDropdownData.key}&subtab=notes`,
-                      )
-                    }
-                    className="group/btn inline-flex items-center gap-1.5 rounded-full border border-[#0F2A56]/20 bg-white/60 p-1 pl-3 text-[11px] font-semibold text-[#0F2A56] backdrop-blur-md transition-all hover:border-[#0F2A56] hover:bg-white/85"
-                  >
-                    <span>View All</span>
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F2A56] text-white">
-                      <AgencyArrow />
-                    </span>
-                  </Link>
-                </div>
-
-                <div
-                  className={[
-                    "grid gap-3",
-                    activeDropdownData.items.length === 1
-                      ? "grid-cols-1 max-w-md"
-                      : activeDropdownData.items.length === 2
-                        ? "grid-cols-2"
-                        : "grid-cols-3",
-                  ].join(" ")}
-                >
-                  {activeDropdownData.items.map((item) => {
-                    const cardContent = (
-                      <div className="group/btn relative flex items-center gap-3.5 rounded-2xl border border-white/75 bg-white/45 p-2.5 shadow-2xs backdrop-blur-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56]/25 hover:bg-white/65 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]">
-                        <div
-                          className={[
-                            "relative shrink-0 overflow-hidden rounded-xl border border-white/80 bg-white/60",
-                            item.badge === "Playlist"
-                              ? "h-14 w-24"
-                              : "h-20 w-16",
-                          ].join(" ")}
-                        >
-                          <Image
-                            src={item.cover}
-                            alt={item.title}
-                            fill
-                            sizes={item.badge === "Playlist" ? "192px" : "128px"}
-                            unoptimized={item.badge === "Playlist"}
-                            className={[
-                              "object-cover transition-transform duration-300 group-hover/btn:scale-105",
-                              item.badge === "Playlist"
-                                ? "object-center"
-                                : "object-top",
-                            ].join(" ")}
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1 pr-6 pb-2">
-                          <span className="font-mono text-[9.5px] font-bold tracking-wider text-[#0F2A56]/75 uppercase">
-                            {item.badge}
-                          </span>
-                          <h4 className="truncate font-heading text-[13.5px] font-semibold text-[#0F172A]">
-                            {item.title}
-                          </h4>
-                          <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-600">
-                            {item.subtitle}
-                          </p>
-                        </div>
-                        <span
-                          aria-label={item.ctaLabel}
-                          className="absolute right-2.5 bottom-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#0F2A56] text-white shadow-xs transition-transform duration-200 group-hover/btn:scale-105"
-                        >
-                          <AgencyArrow className="h-2.5 w-2.5" />
-                        </span>
-                      </div>
-                    );
-
-                    return item.external ? (
-                      <a
-                        key={item.title}
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setOpenDropdown(null)}
-                      >
-                        {cardContent}
-                      </a>
-                    ) : (
-                      <Link
-                        key={item.title}
-                        href={item.href}
-                        onClick={(e) => handleProtectedNav(e, item.href)}
-                      >
-                        {cardContent}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
+              ...
             </div>
           )}
+          */}
         </div>
 
         {/* Full-Screen Mobile Menu (Matches Desktop Dropdowns & Links) */}
@@ -935,6 +852,17 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                   );
                 })}
 
+                <Link
+                  href="/courses"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
+                >
+                  <span>Live Courses</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                    <AgencyArrow className="h-3 w-3" />
+                  </span>
+                </Link>
+
                 <div className="relative isolate rounded-2xl">
                   <div
                     aria-hidden="true"
@@ -942,7 +870,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                   />
                   <Link
                     href="/answer-evaluation"
-                    onClick={(e) => handleProtectedNav(e, "/answer-evaluation")}
+                    onClick={() => setMobileOpen(false)}
                     className="relative z-10 flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
                   >
                     <span className="inline-flex items-center gap-2">
@@ -957,7 +885,10 @@ export function Navbar({ user, userEmail }: NavbarProps) {
 
                 <Link
                   href="/current-tracker"
-                  onClick={() => setMobileOpen(false)}
+                  onClick={(e) => {
+                    setMobileOpen(false);
+                    handleProtectedNav(e, "/current-tracker");
+                  }}
                   className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
                 >
                   <span className="flex items-center gap-2.5">
@@ -965,7 +896,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
                     </span>
-                    <span>Current Tracker</span>
+                    <span>Current Affairs Tracker</span>
                   </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[#0F2A56]">
                     <AgencyArrow className="h-3 w-3" />
@@ -1136,6 +1067,48 @@ export function Navbar({ user, userEmail }: NavbarProps) {
             </div>
 
             <div className="mt-5">
+              {isAnswerEvalAuth && (
+                <div className="mb-3.5 text-left">
+                  <label
+                    htmlFor="navbar-auth-phone"
+                    className="flex items-center justify-between text-[11.5px] font-medium text-slate-700"
+                  >
+                    <span>Phone Number</span>
+                    <span className="text-[10.5px] font-medium text-[#0F2A56]">
+                      Required
+                    </span>
+                  </label>
+                  <input
+                    id="navbar-auth-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    autoComplete="tel-national"
+                    required
+                    value={phone}
+                    onChange={(e) => {
+                      const onlyDigits = e.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 10);
+                      setPhone(onlyDigits);
+                      if (phoneError) setPhoneError(null);
+                    }}
+                    placeholder="Enter 10-digit mobile number"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 shadow-2xs transition-colors focus:border-[#0F2A56] focus:outline-none"
+                  />
+                  {phoneError && (
+                    <p className="mt-1.5 text-[11px] font-medium text-rose-600">
+                      {phoneError}
+                    </p>
+                  )}
+                  <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">
+                    Used only for your benefit — receive your evaluated answer
+                    copies and direct mentor guidance.
+                  </p>
+                </div>
+              )}
+
               <button
                 type="button"
                 disabled={googleLoading}

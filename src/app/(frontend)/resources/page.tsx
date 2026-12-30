@@ -7,7 +7,6 @@ import config from "@/payload.config";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ResourcesDetailClient } from "@/components/resources/ResourcesDetailClient";
-import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
 import {
   getCachedGlobalSeo,
   getCachedResourcesPage,
@@ -56,21 +55,8 @@ export default async function ResourcesPage() {
       }
     : null;
 
-  if (!navUser) {
-    return (
-      <div className="min-h-screen text-[#0F172A]">
-        <Navbar user={null} />
-        <main>
-          <ResourcesAuthGate />
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
   const tracksData = await getCachedResourcesPage();
 
-  // Logged-in SaaS App Shell (No homepage Navbar or Footer)
   return (
     <div className="min-h-screen text-[#0F172A]">
       <Suspense fallback={null}>

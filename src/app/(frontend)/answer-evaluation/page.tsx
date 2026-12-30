@@ -4,10 +4,7 @@ import { headers as getHeaders } from "next/headers";
 import { getPayload } from "payload";
 
 import config from "@/payload.config";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
 import { AiPolScienceClient } from "@/components/ai-polscience/AiPolScienceClient";
-import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
 import { getActiveUserPacks } from "@/lib/packs/getActiveUserPacks";
 import {
   getCachedAiPolScienceCatalog,
@@ -60,18 +57,6 @@ export default async function AnswerEvaluationPage() {
       }
     : null;
 
-  if (!navUser) {
-    return (
-      <div className="min-h-screen text-[#0F172A]">
-        <Navbar user={null} />
-        <main>
-          <ResourcesAuthGate />
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
   const [
     { publicTopics, publicSchedules, publicPacks },
     hubContent,
@@ -79,7 +64,7 @@ export default async function AnswerEvaluationPage() {
   ] = await Promise.all([
     getCachedAiPolScienceCatalog(),
     getCachedAiPolScienceHub(),
-    getActiveUserPacks(payload, navUser.id),
+    navUser ? getActiveUserPacks(payload, navUser.id) : Promise.resolve([]),
   ]);
 
   const activeUserPack = activeUserPacks[0] ?? null;

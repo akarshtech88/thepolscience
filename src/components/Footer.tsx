@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 function AgencyArrow({ className = "h-3 w-3" }: { className?: string }) {
   return (
@@ -44,7 +44,7 @@ const learningTracks: { label: string; href: string }[] = [
   { label: "UGC NET / JRF", href: "/resources?track=ugc&subtab=notes" },
   { label: "GS Paper 2 · Polity", href: "/resources?track=gs2&subtab=notes" },
   { label: "Answer Evaluation", href: "/answer-evaluation" },
-  { label: "Current Tracker", href: "/current-tracker" },
+  { label: "Current Affairs Tracker", href: "/current-tracker" },
 ];
 
 const resourceLinks: { label: string; href: string }[] = [
@@ -52,8 +52,6 @@ const resourceLinks: { label: string; href: string }[] = [
   { label: "PSIR Basic Kit", href: "/resources?track=psir&subtab=notes" },
   { label: "PSIR Quote Kit", href: "/resources?track=psir&subtab=notes" },
 ];
-
-const CONTACT_EMAIL = "support@thepolscience.com";
 
 export function Footer() {
   return (
@@ -167,13 +165,6 @@ export function Footer() {
                 <p className="text-xs leading-relaxed text-slate-600">
                   For course access &amp; student queries:
                 </p>
-                <a
-                  href={`mailto:${CONTACT_EMAIL}?subject=PolScience%20Student%20Query`}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0F2A56] transition-colors hover:underline"
-                >
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
-                  <span className="whitespace-nowrap">{CONTACT_EMAIL}</span>
-                </a>
                 <Link
                   href="/help-support"
                   className="inline-flex items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] backdrop-blur-sm transition-all hover:border-[#0F2A56]/40 hover:bg-white hover:text-[#0F2A56]"

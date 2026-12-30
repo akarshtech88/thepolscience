@@ -12,6 +12,9 @@ export async function GET(req: NextRequest) {
   }
 
   const nextPath = req.nextUrl.searchParams.get("next") || "/resources";
+  const rawPhone = req.nextUrl.searchParams.get("phone") || "";
+  const sanitizedPhone = rawPhone.replace(/\D/g, "").slice(0, 10);
+  const pendingPhone = sanitizedPhone.length === 10 ? sanitizedPhone : "";
   const loginHint = req.cookies.get("polscience_login_hint")?.value?.trim();
   const origin = req.nextUrl.origin;
   const redirectUri = `${origin}/api/auth/google/callback`;
@@ -29,7 +32,17 @@ export async function GET(req: NextRequest) {
   googleAuthUrl.searchParams.set("state", encodeURIComponent(nextPath));
 
   if (req.nextUrl.searchParams.get("redirect") === "1") {
-    return NextResponse.redirect(googleAuthUrl.toString());
+    const response = NextResponse.redirect(googleAuthUrl.toString());
+    if (pendingPhone) {
+      response.cookies.set("polscience_pending_phone", pendingPhone, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 10,
+      });
+    }
+    return response;
   }
 
   return NextResponse.json({
