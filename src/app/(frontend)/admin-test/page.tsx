@@ -8,6 +8,14 @@ import {
   AdminTestClient,
   type AdminTestSubmissionRow,
 } from "@/components/admin-test/AdminTestClient";
+import { buildPageMetadata } from "@/lib/seo";
+
+export const metadata = buildPageMetadata({
+  title: "Admin Test",
+  description: "Internal evaluation testing utility.",
+  path: "/admin-test",
+  noIndex: true,
+});
 
 export const dynamic = "force-dynamic";
 

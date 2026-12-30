@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import HTMLFlipBook from "react-pageflip";
 import {
   ChevronLeft,
@@ -15,7 +15,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { gsap } from "@/lib/gsap";
 import type { PdfBookItem } from "@/data/resourcesData";
 
 interface PdfFlipbookModalProps {
@@ -43,20 +42,134 @@ interface PdfDocumentLike {
   }>;
 }
 
-const BATCH_SIZE = 20;
+const PRELOAD_RADIUS = 6;
+const MAX_CACHED_PAGES = 40;
+
+async function renderPdfPageToDataUrl(
+  pdfDoc: PdfDocumentLike,
+  pageNum: number,
+): Promise<string> {
+  const page = await pdfDoc.getPage(pageNum);
+  const viewport = page.getViewport({ scale: 2.25 });
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+
+  await page.render({
+    canvasContext: ctx,
+    viewport,
+    canvas,
+  }).promise;
+
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.93);
+  const preImg = new window.Image();
+  preImg.src = dataUrl;
+  await preImg.decode().catch(() => {});
+  return dataUrl;
+}
+
+interface LazyPdfPageProps {
+  pdfDoc: PdfDocumentLike;
+  pageNum: number;
+  title: string;
+  pageCacheRef: React.MutableRefObject<Map<number, string>>;
+  inFlightRef: React.MutableRefObject<Map<number, Promise<string>>>;
+  getActivePage: () => number;
+  subscribeActivePage: (cb: (activePage: number) => void) => () => void;
+}
+
+function LazyPdfPage({
+  pdfDoc,
+  pageNum,
+  title,
+  pageCacheRef,
+  inFlightRef,
+  getActivePage,
+  subscribeActivePage,
+}: LazyPdfPageProps) {
+  const [src, setSrc] = useState<string>(
+    () => pageCacheRef.current.get(pageNum) ?? "",
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const ensureRendered = (activePage: number) => {
+      if (Math.abs(pageNum - activePage) > PRELOAD_RADIUS) return;
+
+      const cached = pageCacheRef.current.get(pageNum);
+      if (cached) {
+        if (!cancelled) setSrc(cached);
+        return;
+      }
+
+      let task = inFlightRef.current.get(pageNum);
+      if (!task) {
+        task = renderPdfPageToDataUrl(pdfDoc, pageNum)
+          .then((dataUrl) => {
+            if (dataUrl) {
+              if (pageCacheRef.current.size >= MAX_CACHED_PAGES) {
+                const oldestKey = pageCacheRef.current.keys().next().value;
+                if (oldestKey !== undefined && Math.abs(oldestKey - getActivePage()) > PRELOAD_RADIUS) {
+                  pageCacheRef.current.delete(oldestKey);
+                }
+              }
+              pageCacheRef.current.set(pageNum, dataUrl);
+            }
+            inFlightRef.current.delete(pageNum);
+            return dataUrl;
+          })
+          .catch(() => {
+            inFlightRef.current.delete(pageNum);
+            return "";
+          });
+        inFlightRef.current.set(pageNum, task);
+      }
+
+      task.then((dataUrl) => {
+        if (!cancelled && dataUrl) {
+          setSrc(dataUrl);
+        }
+      });
+    };
+
+    ensureRendered(getActivePage());
+    const unsubscribe = subscribeActivePage(ensureRendered);
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [pdfDoc, pageNum, pageCacheRef, inFlightRef, getActivePage, subscribeActivePage]);
+
+  if (!src) {
+    return (
+      <div className="flex h-full w-full items-center justify-center">
+        <Loader2 className="h-5 w-5 animate-spin text-slate-300" />
+      </div>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={`${title} page ${pageNum}`}
+      draggable={false}
+      className="h-full w-full object-contain select-none"
+    />
+  );
+}
 
 export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
   const [pdfDoc, setPdfDoc] = useState<PdfDocumentLike | null>(null);
   const [totalPages, setTotalPages] = useState(0);
-  const [batchStart, setBatchStart] = useState(1); // 1-indexed start page of current 20-page window
-  const [pageImages, setPageImages] = useState<string[]>([]);
-  const [loadedCount, setLoadedCount] = useState(0);
-  const [targetCount, setTargetCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
-  const [pendingTargetPage, setPendingTargetPage] = useState<number | null>(
-    null,
-  );
   const [loading, setLoading] = useState(false);
+  const [bookReady, setBookReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [jumpInput, setJumpInput] = useState("");
   const [zoom, setZoom] = useState(1);
@@ -68,8 +181,27 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
   });
 
   const modalRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const flipBookRef = useRef<FlipBookHandle | null>(null);
+  const pageCacheRef = useRef<Map<number, string>>(new Map());
+  const inFlightRef = useRef<Map<number, Promise<string>>>(new Map());
+  const activePageRef = useRef(0);
+  const listenersRef = useRef<Set<(activePage: number) => void>>(new Set());
+
+  const getActivePage = useRef(() => activePageRef.current).current;
+  const subscribeActivePage = useRef(
+    (cb: (activePage: number) => void) => {
+      listenersRef.current.add(cb);
+      return () => {
+        listenersRef.current.delete(cb);
+      };
+    },
+  ).current;
+
+  const notifyActivePage = (nextPage: number) => {
+    activePageRef.current = nextPage;
+    setCurrentPage(nextPage);
+    listenersRef.current.forEach((cb) => cb(nextPage));
+  };
 
   // Compute responsive page dimensions
   useEffect(() => {
@@ -107,14 +239,23 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
     };
   }, [book, onClose]);
 
-  // Step 1: Load PDF document metadata once per book
+  // Pre-warm pdfjs-dist in the background so clicking Open Book is instant
+  useEffect(() => {
+    import("pdfjs-dist")
+      .then((pdfjsLib) => {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      })
+      .catch(() => {});
+  }, []);
+
+  // Load PDF once and open immediately on the cover while LazyPdfPage streams pages 1-6
   useEffect(() => {
     if (!book) {
       setPdfDoc(null);
       setTotalPages(0);
-      setBatchStart(1);
-      setPageImages([]);
       setCurrentPage(0);
+      activePageRef.current = 0;
+      setBookReady(false);
       setZoom(1);
       setError(null);
       return;
@@ -124,12 +265,14 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
 
     async function initPdf() {
       if (!book) return;
+      pageCacheRef.current.clear();
+      inFlightRef.current.clear();
+      activePageRef.current = 0;
+      setBookReady(false);
       setLoading(true);
       setError(null);
       setPdfDoc(null);
       setTotalPages(0);
-      setBatchStart(1);
-      setPageImages([]);
       setCurrentPage(0);
       setZoom(1);
 
@@ -141,11 +284,11 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
           url: encodeURI(book.pdfUrl),
         });
         const pdf = (await loadingTask.promise) as unknown as PdfDocumentLike;
+        if (cancelled) return;
 
-        if (!cancelled) {
-          setPdfDoc(pdf);
-          setTotalPages(pdf.numPages);
-        }
+        setPdfDoc(pdf);
+        setTotalPages(pdf.numPages);
+        setLoading(false);
       } catch (err) {
         console.error("Failed to open PDF:", err);
         if (!cancelled) {
@@ -162,119 +305,11 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
     };
   }, [book]);
 
-  // Step 2: Render current 20-page window so HTMLFlipBook stays fast and never crashes
-  useEffect(() => {
-    if (!pdfDoc || totalPages === 0) return;
-
-    let cancelled = false;
-
-    async function renderBatch() {
-      if (!pdfDoc) return;
-      const start = batchStart;
-      const end = Math.min(totalPages, start + BATCH_SIZE - 1);
-      const count = end - start + 1;
-
-      setLoading(true);
-      setPageImages([]);
-      setLoadedCount(0);
-      setTargetCount(count);
-      setCurrentPage(0);
-
-      const rendered: string[] = new Array(count);
-      let done = 0;
-
-      try {
-        for (let s = start; s <= end; s += 4) {
-          if (cancelled) return;
-          const batchNums = Array.from(
-            { length: Math.min(4, end - s + 1) },
-            (_, idx) => s + idx,
-          );
-
-          await Promise.all(
-            batchNums.map(async (pageNum) => {
-              const page = await pdfDoc.getPage(pageNum);
-              if (cancelled) return;
-              const viewport = page.getViewport({ scale: 1.75 });
-              const canvas = document.createElement("canvas");
-              const ctx = canvas.getContext("2d");
-              if (!ctx) return;
-
-              canvas.width = viewport.width;
-              canvas.height = viewport.height;
-
-              await page.render({
-                canvasContext: ctx,
-                viewport,
-                canvas,
-              }).promise;
-
-              rendered[pageNum - start] = canvas.toDataURL("image/webp", 0.92);
-              done += 1;
-              if (!cancelled) {
-                setLoadedCount(done);
-              }
-            }),
-          );
-        }
-
-        if (!cancelled) {
-          setPageImages(rendered.filter(Boolean));
-          setLoading(false);
-        }
-      } catch (err) {
-        console.error("Failed to render PDF batch:", err);
-        if (!cancelled) {
-          setError("Unable to render PDF pages.");
-          setLoading(false);
-        }
-      }
-    }
-
-    renderBatch();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pdfDoc, totalPages, batchStart]);
-
-  // GSAP entrance & jump to pending page if user used "Go to page"
-  useEffect(() => {
-    if (loading || pageImages.length === 0 || !stageRef.current) return;
-    gsap.fromTo(
-      stageRef.current,
-      { scale: 0.96, opacity: 0 },
-      { scale: 1, opacity: 1, duration: 0.35, ease: "power3.out" },
-    );
-
-    if (pendingTargetPage !== null) {
-      const hasCover = batchStart === 1;
-      const localIndex =
-        pendingTargetPage - batchStart + (hasCover ? 1 : 0);
-      const timer = setTimeout(() => {
-        flipBookRef.current?.pageFlip()?.turnToPage(Math.max(0, localIndex));
-        setPendingTargetPage(null);
-      }, 120);
-      return () => clearTimeout(timer);
-    }
-  }, [loading, pageImages.length, batchStart, pendingTargetPage]);
-
   const handleJumpPage = (e: React.FormEvent) => {
     e.preventDefault();
     const target = parseInt(jumpInput, 10);
     if (Number.isNaN(target) || target < 1 || target > totalPages) return;
-
-    const targetBatchStart =
-      Math.floor((target - 1) / BATCH_SIZE) * BATCH_SIZE + 1;
-
-    if (targetBatchStart === batchStart) {
-      const hasCover = batchStart === 1;
-      const localIndex = target - batchStart + (hasCover ? 1 : 0);
-      flipBookRef.current?.pageFlip()?.turnToPage(Math.max(0, localIndex));
-    } else {
-      setPendingTargetPage(target);
-      setBatchStart(targetBatchStart);
-    }
+    flipBookRef.current?.pageFlip()?.turnToPage(target);
     setJumpInput("");
   };
 
@@ -286,53 +321,47 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
     }
   };
 
-  if (!book) return null;
-
-  const hasCover = batchStart === 1;
-  const isClosedCover = hasCover && currentPage === 0 && !bookSize.isMobile;
-  const batchEnd = Math.min(totalPages, batchStart + pageImages.length - 1);
-
-  const actualPageStart = hasCover
-    ? currentPage === 0
-      ? 0
-      : batchStart + currentPage - 1
-    : batchStart + currentPage;
-
-  const hasPrevBatch = batchStart > 1;
-  const hasNextBatch = batchEnd < totalPages;
-
-  const flipPages = [
-    ...(hasCover
-      ? [
-          <div
-            key="front-cover"
-            className="relative h-full w-full overflow-hidden bg-white shadow-[0_22px_60px_rgba(15,23,42,0.2)]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={book.cover}
-              alt={book.title}
-              draggable={false}
-              className="h-full w-full object-cover object-top select-none"
-            />
-          </div>,
-        ]
-      : []),
-    ...pageImages.map((src, idx) => (
+  // Freeze HTMLFlipBook children so react-pageflip never re-runs updateFromHtml()
+  const flipPages = useMemo(() => {
+    if (!book || !pdfDoc || totalPages === 0) return [];
+    return [
       <div
-        key={`${batchStart}-${idx}`}
-        className="relative flex h-full w-full items-center justify-center overflow-hidden border-r border-slate-200/80 bg-white shadow-[0_14px_40px_rgba(15,23,42,0.12)]"
+        key="front-cover"
+        className="relative h-full w-full overflow-hidden bg-white shadow-[0_22px_60px_rgba(15,23,42,0.2)]"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
-          alt={`${book.title} page ${batchStart + idx}`}
+          src={book.cover}
+          alt={book.title}
           draggable={false}
-          className="h-full w-full object-contain select-none"
+          className="h-full w-full object-cover object-top select-none"
         />
-      </div>
-    )),
-  ];
+      </div>,
+      ...Array.from({ length: totalPages }, (_, idx) => {
+        const pageNum = idx + 1;
+        return (
+          <div
+            key={`page-${pageNum}`}
+            className="relative flex h-full w-full items-center justify-center overflow-hidden border-r border-slate-200/80 bg-white shadow-[0_14px_40px_rgba(15,23,42,0.12)]"
+          >
+            <LazyPdfPage
+              pdfDoc={pdfDoc}
+              pageNum={pageNum}
+              title={book.title}
+              pageCacheRef={pageCacheRef}
+              inFlightRef={inFlightRef}
+              getActivePage={getActivePage}
+              subscribeActivePage={subscribeActivePage}
+            />
+          </div>
+        );
+      }),
+    ];
+  }, [book, pdfDoc, totalPages, getActivePage, subscribeActivePage]);
+
+  if (!book) return null;
+
+  const isClosedCover = currentPage === 0 && !bookSize.isMobile;
 
   return (
     <div
@@ -340,7 +369,7 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label={`${book.title} Book Reader`}
-      className="fixed inset-0 z-[120] flex h-screen w-screen flex-col bg-[#F8FAFC]/92 text-[#0F172A] backdrop-blur-2xl"
+      className="fixed inset-0 z-[120] flex h-screen w-screen flex-col bg-[#F8FAFC]/95 text-[#0F172A]"
     >
       {/* Minimal Top Bar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
@@ -349,12 +378,12 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             {book.title}
           </h3>
           {totalPages > 0 && (
-            <span className="rounded-full border border-slate-200/90 bg-white/85 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
-              {actualPageStart === 0
+            <span className="rounded-full border border-slate-200/90 bg-white/85 px-3 py-0.5 font-mono text-[11px] font-medium text-slate-600 shadow-2xs">
+              {currentPage === 0
                 ? `Cover · ${totalPages} pages`
-                : `Page ${actualPageStart}${
-                    !bookSize.isMobile && actualPageStart + 1 <= batchEnd
-                      ? `–${actualPageStart + 1}`
+                : `Page ${currentPage}${
+                    !bookSize.isMobile && currentPage + 1 <= totalPages
+                      ? `–${currentPage + 1}`
                       : ""
                   } / ${totalPages}`}
             </span>
@@ -402,20 +431,6 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
 
       {/* Full-Screen Book Stage */}
       <div className="relative flex flex-1 items-center justify-center overflow-hidden px-3 pb-3 sm:px-8">
-        {loading && (
-          <div className="flex flex-col items-center gap-3 text-slate-600">
-            <Loader2 className="h-7 w-7 animate-spin text-[#0F2A56]" />
-            <p className="font-mono text-xs tracking-wider uppercase">
-              {targetCount > 0
-                ? `Loading pages ${batchStart}–${Math.min(
-                    totalPages,
-                    batchStart + targetCount - 1,
-                  )} (${loadedCount}/${targetCount})`
-                : "Opening book..."}
-            </p>
-          </div>
-        )}
-
         {error && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
             <p className="text-sm text-slate-700">{error}</p>
@@ -430,10 +445,12 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
           </div>
         )}
 
-        {!loading && pageImages.length > 0 && (
+        {!loading && flipPages.length > 0 && (
           <div
-            ref={stageRef}
-            className="flex items-center justify-center gap-3 sm:gap-6"
+            className={[
+              "flex items-center justify-center gap-3 transition-opacity duration-150 sm:gap-6",
+              bookReady ? "opacity-100" : "opacity-0",
+            ].join(" ")}
           >
             <button
               type="button"
@@ -450,22 +467,25 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             >
               <div
                 className={[
-                  "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  bookReady
+                    ? "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    : "",
                   isClosedCover ? "-translate-x-1/4" : "translate-x-0",
                 ].join(" ")}
               >
                 {/* @ts-expect-error react-pageflip ref typing */}
                 <HTMLFlipBook
-                  key={`${book.id}-${batchStart}-${bookSize.width}-${bookSize.height}-${bookSize.isMobile}`}
+                  key={`${book.id}-${bookSize.width}-${bookSize.height}-${bookSize.isMobile}`}
                   ref={flipBookRef}
                   width={bookSize.width}
                   height={bookSize.height}
                   size="fixed"
                   usePortrait={bookSize.isMobile}
-                  showCover={hasCover}
+                  showCover={true}
                   startPage={0}
                   mobileScrollSupport={true}
-                  onFlip={(e: { data: number }) => setCurrentPage(e.data)}
+                  onInit={() => requestAnimationFrame(() => setBookReady(true))}
+                  onFlip={(e: { data: number }) => notifyActivePage(e.data)}
                 >
                   {flipPages}
                 </HTMLFlipBook>
@@ -485,25 +505,13 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
       </div>
 
       {/* Bottom Floating Control Bar */}
-      {!loading && pageImages.length > 0 && (
+      {!loading && flipPages.length > 0 && (
         <div className="flex shrink-0 justify-center pb-4">
           <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-full border border-slate-200/90 bg-white/85 px-3 py-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-            {hasPrevBatch && (
-              <button
-                type="button"
-                onClick={() =>
-                  setBatchStart((s) => Math.max(1, s - BATCH_SIZE))
-                }
-                className="cursor-pointer rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold text-[#0F2A56] hover:bg-slate-100"
-              >
-                ← Prev {BATCH_SIZE}
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() => flipBookRef.current?.pageFlip()?.turnToPage(0)}
-              aria-label="Start of section"
+              aria-label="Cover"
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0F2A56]"
             >
               <ChevronsLeft className="h-4 w-4" />
@@ -560,27 +568,13 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             <button
               type="button"
               onClick={() =>
-                flipBookRef.current
-                  ?.pageFlip()
-                  ?.turnToPage(
-                    hasCover ? pageImages.length : pageImages.length - 1,
-                  )
+                flipBookRef.current?.pageFlip()?.turnToPage(totalPages)
               }
-              aria-label="End of section"
+              aria-label="Last page"
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0F2A56]"
             >
               <ChevronsRight className="h-4 w-4" />
             </button>
-
-            {hasNextBatch && (
-              <button
-                type="button"
-                onClick={() => setBatchStart((s) => s + BATCH_SIZE)}
-                className="cursor-pointer rounded-full bg-[#0F2A56] px-3 py-1 font-mono text-[11px] font-semibold text-white hover:bg-[#163A75]"
-              >
-                Next {Math.min(BATCH_SIZE, totalPages - batchEnd)} →
-              </button>
-            )}
 
             <div className="mx-1 h-4 w-px bg-slate-200" />
 

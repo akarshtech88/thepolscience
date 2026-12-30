@@ -440,5 +440,5 @@ export async function evaluateAnswer(
 
   throw lastError instanceof Error
     ? lastError
-    : new Error("All Gemini models failed to evaluate the answer.");
+    : new Error("Evaluation service is temporarily busy. Please try again in a moment.");
 }

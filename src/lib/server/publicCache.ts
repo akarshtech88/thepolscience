@@ -245,7 +245,7 @@ async function ensureHomePageSeeded(
           heroBadge: "11 Years · The UPSC Journey, Together",
           heroHeading: "Polity and PSIR Optional, taught for conceptual command.",
           heroDescription:
-            "Clarity-first preparation for GS Paper 2 and PSIR Optional with Shashank Tyagi—through ideas that make sense, not just notes to memorise.",
+            "Clarity-first preparation for GS Paper 2 and PSIR Optional with Shashank Tyagi Sir—through ideas that make sense, not just notes to memorise.",
           heroPrimaryCtaLabel: "Explore Courses",
           heroPrimaryCtaHref: "/resources",
           heroSecondaryCtaLabel: "Watch a Lesson",
@@ -333,7 +333,7 @@ export const getCachedHomePage = createPublicCache(
           "Polity and PSIR Optional, taught for conceptual command.",
         description:
           g?.heroDescription ||
-          "Clarity-first preparation for GS Paper 2 and PSIR Optional with Shashank Tyagi—through ideas that make sense, not just notes to memorise.",
+          "Clarity-first preparation for GS Paper 2 and PSIR Optional with Shashank Tyagi Sir—through ideas that make sense, not just notes to memorise.",
         primaryCtaLabel: g?.heroPrimaryCtaLabel || "Explore Courses",
         primaryCtaHref:
           !g?.heroPrimaryCtaHref || g.heroPrimaryCtaHref === "#author-courses"
@@ -640,7 +640,49 @@ async function ensureResourcesPageSeeded(
         slug: "resources-page",
         overrideAccess: true,
       });
-      if (existing?.psirTitle) return;
+      if (existing?.psirTitle) {
+        const pyqLen = Array.isArray(existing.psirPyqs)
+          ? existing.psirPyqs.length
+          : 0;
+        const fcLen = Array.isArray(existing.psirFlashcards)
+          ? existing.psirFlashcards.length
+          : 0;
+        const mcqLen = Array.isArray(existing.psirMcqs)
+          ? existing.psirMcqs.length
+          : 0;
+        const ugcPyqLen = Array.isArray(existing.ugcPyqs)
+          ? existing.ugcPyqs.length
+          : 0;
+        const ugcFcLen = Array.isArray(existing.ugcFlashcards)
+          ? existing.ugcFlashcards.length
+          : 0;
+        const ugcMcqLen = Array.isArray(existing.ugcMcqs)
+          ? existing.ugcMcqs.length
+          : 0;
+
+        const patch: Record<string, unknown> = {};
+        if (pyqLen <= 3 && fcLen <= 4 && mcqLen <= 3) {
+          const psirSeed = serializeTrackForSeed("psir", resourceTracksData.psir);
+          patch.psirPyqs = psirSeed.psirPyqs;
+          patch.psirFlashcards = psirSeed.psirFlashcards;
+          patch.psirMcqs = psirSeed.psirMcqs;
+        }
+        if (ugcPyqLen <= 1 && ugcFcLen <= 3 && ugcMcqLen <= 2) {
+          const ugcSeed = serializeTrackForSeed("ugc", resourceTracksData.ugc);
+          patch.ugcPyqs = ugcSeed.ugcPyqs;
+          patch.ugcFlashcards = ugcSeed.ugcFlashcards;
+          patch.ugcMcqs = ugcSeed.ugcMcqs;
+        }
+
+        if (Object.keys(patch).length > 0) {
+          await payload.updateGlobal({
+            slug: "resources-page",
+            overrideAccess: true,
+            data: patch,
+          });
+        }
+        return;
+      }
 
       await payload.updateGlobal({
         slug: "resources-page",
@@ -685,14 +727,14 @@ export const getCachedResourcesPage = createPublicCache<
 );
 
 const DEFAULT_AI_HUB_CONTENT: AiPolScienceHubContent = {
-  eyebrow: "Shashank Tyagi · AI Answer Examiner",
+  eyebrow: "Shashank Tyagi Sir · Mains Evaluation Framework",
   heading: "Choose your Answer Writing Programme",
   description:
-    "Your answer marked in minutes — point by point against a topper’s script or model framework.",
+    "Evaluated on Shashank Tyagi Sir's Mains Framework — point by point against a topper’s script or model framework.",
   dailyBadge: "PSIR · Mentor-Led",
   dailyTitle: "Daily Answer Writing",
   dailyDescription:
-    "One curated PSIR question every day with Shashank Tyagi’s breakdown video and instant evaluation.",
+    "One curated PSIR question every day with Shashank Tyagi Sir’s breakdown video and instant evaluation.",
   dailyBatchLabel: "Active Batch",
   dailyBatchDates: "23 Nov 2026 → 28 Feb 2027",
   dailyCtaLabel: "Open Daily Practice",
@@ -701,7 +743,7 @@ const DEFAULT_AI_HUB_CONTENT: AiPolScienceHubContent = {
   coverageDescription:
     "Pick any Paper I or Paper II topic and question from the full syllabus bank and write at your own pace.",
   coverageBullet1: "Full Paper I & II topic selector",
-  coverageBullet2: "Pay-per-question flexible packs",
+  coverageBullet2: "Topic-wise Mains answer evaluation",
   coverageCtaLabel: "Open Question Bank",
   gsBadge: "GS Paper 2 · Daily",
   gsTitle: "GS Polity & IR Writing",
@@ -786,3 +828,124 @@ export const getCachedAiPolScienceHub =
     },
     { tags: ["ai-polscience-page"] },
   );
+
+export interface CurrentAffairCardItem {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  publishedDate: string;
+  trackerType: "psir" | "gs" | "both";
+  syllabusTag: string;
+  summaryBullets: string[];
+  thinkers: string[];
+  coreDebate: string;
+  expectedQuestion: string;
+  detailedAnalysis: string;
+}
+
+export const getCachedCurrentAffairs = createPublicCache<
+  CurrentAffairCardItem[]
+>(
+  ["public-current-affairs"],
+  async () => {
+    const payloadConfig = await config;
+    const payload = await getPayload({ config: payloadConfig });
+
+    const res = await payload.find({
+      collection: "current-affairs" as never,
+      sort: "-publishedDate",
+      limit: 100,
+      overrideAccess: true,
+    });
+
+    return (res.docs as unknown as Array<Record<string, unknown>>).map((doc) => {
+      const bullets = Array.isArray(doc.summaryBullets)
+        ? (doc.summaryBullets as Array<{ point?: string }>)
+            .map((b) => (b?.point ?? "").trim())
+            .filter(Boolean)
+        : [];
+      const thinkers = Array.isArray(doc.thinkers)
+        ? (doc.thinkers as Array<{ name?: string }>)
+            .map((t) => (t?.name ?? "").trim())
+            .filter(Boolean)
+        : [];
+
+      return {
+        id: String(doc.id ?? ""),
+        title: String(doc.title ?? ""),
+        sourceUrl: String(doc.sourceUrl ?? ""),
+        publishedDate: String(doc.publishedDate ?? ""),
+        trackerType: (doc.trackerType as "psir" | "gs" | "both") ?? "gs",
+        syllabusTag: String(doc.syllabusTag ?? ""),
+        summaryBullets: bullets,
+        thinkers,
+        coreDebate: String(doc.coreDebate ?? ""),
+        expectedQuestion: String(doc.expectedQuestion ?? ""),
+        detailedAnalysis: String(doc.detailedAnalysis ?? ""),
+      };
+    });
+  },
+  { tags: ["current-affairs"] },
+);
+
+export interface GlobalSeoData {
+  metaTitle?: string;
+  metaDescription?: string;
+  keywords?: string[];
+  ogImageUrl?: string;
+  noIndex?: boolean;
+  updatedAt?: string;
+}
+
+export type SeoGlobalSlug =
+  | "home-page"
+  | "resources-page"
+  | "ai-polscience-page";
+
+export async function getCachedGlobalSeo(
+  slug: SeoGlobalSlug,
+): Promise<GlobalSeoData> {
+  const fetcher = createPublicCache<GlobalSeoData>(
+    ["public-global-seo", slug],
+    async () => {
+      const payloadConfig = await config;
+      const payload = await getPayload({ config: payloadConfig });
+
+      const doc = (await payload.findGlobal({
+        slug,
+        depth: 1,
+        overrideAccess: true,
+      })) as unknown as {
+        updatedAt?: string;
+        seo?: {
+          metaTitle?: string | null;
+          metaDescription?: string | null;
+          keywords?: string | null;
+          ogImage?: unknown;
+          noIndex?: boolean | null;
+        } | null;
+      } | null;
+
+      const seo = doc?.seo;
+      const ogImageUrl = resolveMediaUrl(seo?.ogImage, "");
+      const keywords = seo?.keywords
+        ? seo.keywords
+            .split(",")
+            .map((k) => k.trim())
+            .filter(Boolean)
+        : undefined;
+
+      return {
+        metaTitle: seo?.metaTitle?.trim() || undefined,
+        metaDescription: seo?.metaDescription?.trim() || undefined,
+        keywords: keywords && keywords.length > 0 ? keywords : undefined,
+        ogImageUrl: ogImageUrl || undefined,
+        noIndex: Boolean(seo?.noIndex),
+        updatedAt: doc?.updatedAt || undefined,
+      };
+    },
+    { tags: [slug] },
+  );
+
+  return fetcher();
+}

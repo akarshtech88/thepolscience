@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { createInfiniteMarquee } from "@/lib/gsap";
@@ -10,6 +11,37 @@ import {
   SectionHeading,
 } from "@/components/ui/Typography";
 import type { RankerItem, StoryItem } from "@/lib/home/homeData";
+
+function toYouTubeEmbedUrl(rawUrl: string): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, "");
+    let videoId = "";
+
+    if (host === "youtu.be") {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")) {
+      if (parsed.pathname.startsWith("/embed/")) {
+        videoId = parsed.pathname.split("/")[2] || "";
+      } else if (parsed.pathname.startsWith("/shorts/")) {
+        videoId = parsed.pathname.split("/")[2] || "";
+      } else if (parsed.pathname.startsWith("/live/")) {
+        videoId = parsed.pathname.split("/")[2] || "";
+      } else {
+        videoId = parsed.searchParams.get("v") || "";
+      }
+    }
+
+    if (videoId) {
+      return `https://www.youtube.com/embed/${videoId}?rel=0&autoplay=1`;
+    }
+  } catch {
+    // Fall back to raw URL if invalid
+  }
+  return trimmed;
+}
 
 interface ToppersSectionProps {
   eyebrow: string;
@@ -31,9 +63,15 @@ export function ToppersSection({
     ...baseStories.map((item) => ({ ...item, id: `${item.id}-dup` })),
   ];
   const marqueeTrackRef = useRef<HTMLDivElement>(null);
-  const storyViewportRef = useRef<HTMLDivElement>(null);
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(true);
+  const storyTrackRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
+  const targetOffsetRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    isDragging: boolean;
+    startX: number;
+    startOffset: number;
+    moved: boolean;
+  }>({ isDragging: false, startX: 0, startOffset: 0, moved: false });
   const [isPaused, setIsPaused] = useState(false);
   const [activeStory, setActiveStory] = useState<StoryItem | null>(null);
 
@@ -43,55 +81,84 @@ export function ToppersSection({
     return createInfiniteMarquee(track, 30);
   }, []);
 
-  const updateScrollState = useCallback(() => {
-    const viewport = storyViewportRef.current;
-    if (!viewport) return;
-    const { scrollLeft, scrollWidth, clientWidth } = viewport;
-    setCanScrollPrev(scrollLeft > 4);
-    setCanScrollNext(scrollLeft + clientWidth < scrollWidth - 4);
-  }, []);
-
   useEffect(() => {
-    const viewport = storyViewportRef.current;
-    if (!viewport) return;
-    updateScrollState();
-    viewport.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("resize", updateScrollState);
-    return () => {
-      viewport.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", updateScrollState);
+    if (!activeStory) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveStory(null);
     };
-  }, [updateScrollState]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeStory]);
 
-  const handleSlide = useCallback((direction: "prev" | "next") => {
-    const viewport = storyViewportRef.current;
-    if (!viewport) return;
-    const step = window.innerWidth < 640 ? 320 : 345;
-    const { scrollLeft, scrollWidth, clientWidth } = viewport;
-    if (direction === "next" && scrollLeft + clientWidth >= scrollWidth - 8) {
-      viewport.scrollTo({ left: 0, behavior: "smooth" });
-      return;
-    }
-    viewport.scrollBy({
-      left: direction === "next" ? step : -step,
-      behavior: "smooth",
-    });
+  const getHalfTrackWidth = useCallback(() => {
+    const track = storyTrackRef.current;
+    if (!track) return 0;
+    return track.scrollWidth / 2;
   }, []);
 
-  // Auto-slide stories smoothly when not paused or watching a video
+  const applyTransform = useCallback(
+    (rawOffset: number) => {
+      const track = storyTrackRef.current;
+      if (!track) return;
+      const half = getHalfTrackWidth();
+      if (half <= 0) return;
+      let normalized = rawOffset % half;
+      if (normalized < 0) normalized += half;
+      offsetRef.current = normalized;
+      track.style.transform = `translate3d(-${normalized.toFixed(2)}px, 0, 0)`;
+    },
+    [getHalfTrackWidth],
+  );
+
+  const handleSlide = useCallback(
+    (direction: "prev" | "next") => {
+      const step = window.innerWidth < 640 ? 320 : 345;
+      const base = targetOffsetRef.current ?? offsetRef.current;
+      targetOffsetRef.current = direction === "next" ? base + step : base - step;
+    },
+    [],
+  );
+
+  // Continuous, GPU-composited auto-scroll + smooth eased button sliding
   useEffect(() => {
-    if (isPaused || activeStory) return;
+    const track = storyTrackRef.current;
+    if (!track) return;
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
-    const timer = window.setInterval(() => {
-      handleSlide("next");
-    }, 3400);
+    let rafId = 0;
+    let lastTime = performance.now();
+    const speedPxPerSec = 48;
 
-    return () => window.clearInterval(timer);
-  }, [isPaused, activeStory, handleSlide]);
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (targetOffsetRef.current !== null) {
+        const diff = targetOffsetRef.current - offsetRef.current;
+        if (Math.abs(diff) < 0.5) {
+          applyTransform(targetOffsetRef.current);
+          targetOffsetRef.current = null;
+        } else {
+          applyTransform(offsetRef.current + diff * Math.min(1, dt * 10));
+        }
+      } else if (!isPaused && !activeStory && !dragStateRef.current.isDragging) {
+        applyTransform(offsetRef.current + speedPxPerSec * dt);
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPaused, activeStory, applyTransform]);
 
   useEffect(() => {
     if (!activeStory) return;
@@ -106,13 +173,16 @@ export function ToppersSection({
     <section
       id="stories"
       data-gsap="reveal"
-      className="mx-auto max-w-6xl px-6 pt-12 pb-8 md:pt-14 md:pb-10"
+      className="mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6 md:pt-14 md:pb-10 lg:px-8"
     >
       {/* Sheet Handle */}
       <div className="mx-auto mb-10 h-1 w-12 rounded-full bg-slate-200" />
 
       {/* Section Heading (No Italics) */}
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div
+        data-gsap="blur-reveal"
+        className="flex flex-col justify-between gap-4 md:flex-row md:items-end"
+      >
         <div>
           <div className="inline-flex items-center gap-2">
             <span className="bg-brand-teal h-2 w-2 rounded-full" />
@@ -132,7 +202,10 @@ export function ToppersSection({
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#EEF2F7] to-transparent" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#EEF2F7] to-transparent" />
 
-        <div ref={marqueeTrackRef} className="flex w-max items-center gap-4 px-4">
+        <div
+          ref={marqueeTrackRef}
+          className="flex w-max items-center gap-4 pr-4 will-change-transform"
+        >
           {[...rankers, ...rankers].map((item, idx) => (
             <div
               key={`${item.initials}-${item.rank}-${idx}`}
@@ -169,16 +242,42 @@ export function ToppersSection({
         </div>
 
         <div
-          ref={storyViewportRef}
-          className="no-scrollbar overflow-x-auto scroll-smooth py-2 touch-pan-x touch-pan-y"
+          className="overflow-hidden py-2 select-none"
+          onPointerDown={(e) => {
+            targetOffsetRef.current = null;
+            dragStateRef.current = {
+              isDragging: true,
+              startX: e.clientX,
+              startOffset: offsetRef.current,
+              moved: false,
+            };
+          }}
+          onPointerMove={(e) => {
+            if (!dragStateRef.current.isDragging) return;
+            const dx = e.clientX - dragStateRef.current.startX;
+            if (Math.abs(dx) > 6) dragStateRef.current.moved = true;
+            applyTransform(dragStateRef.current.startOffset - dx);
+          }}
+          onPointerUp={() => {
+            dragStateRef.current.isDragging = false;
+          }}
+          onPointerCancel={() => {
+            dragStateRef.current.isDragging = false;
+          }}
         >
-          <div data-gsap="stagger" className="flex w-max gap-5">
+          <div
+            ref={storyTrackRef}
+            className="flex w-max gap-5 pr-5 will-change-transform"
+          >
             {stories.map((story) => (
               <article
                 key={story.id}
                 data-story-card
                 data-gsap-item
-                onClick={() => setActiveStory(story)}
+                onClick={() => {
+                  if (dragStateRef.current.moved) return;
+                  setActiveStory(story);
+                }}
                 className="group flex w-[300px] shrink-0 cursor-pointer flex-col justify-between rounded-[22px] border border-slate-200/80 bg-[#F4F3EF] p-3.5 shadow-[0_8px_22px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_32px_rgba(15,23,42,0.09)] sm:w-[325px]"
               >
                 {/* Above Thumbnail: Full Non-Truncated Title/Subtitle Left · Noticeable Neumorphism-Glass Rank Badge Right */}
@@ -225,68 +324,69 @@ export function ToppersSection({
           <button
             type="button"
             onClick={() => handleSlide("prev")}
-            disabled={!canScrollPrev}
             aria-label="Previous stories"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => handleSlide("next")}
-            disabled={!canScrollNext && !canScrollPrev}
             aria-label="Next stories"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* YouTube Story Popup Modal */}
-      {activeStory && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeStory.title}
-          onClick={() => setActiveStory(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-        >
+      {/* YouTube Story Popup Modal (portaled above Navbar) */}
+      {activeStory &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl overflow-hidden rounded-3xl border border-slate-200/20 bg-[#0F172A] shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeStory.title}
+            onClick={() => setActiveStory(null)}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0F2A56]/65 p-4 backdrop-blur-md sm:p-6"
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 text-white">
-              <div>
-                <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-teal-300 uppercase">
-                  {activeStory.rankLabel}
-                </p>
-                <h3 className="font-heading text-base font-semibold">
-                  {activeStory.title}
-                </h3>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[#0F2A56]/25 bg-[#0F2A56] shadow-[0_28px_80px_rgba(15,42,86,0.4)]"
+            >
+              <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-white sm:px-5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.12em] text-blue-100 uppercase">
+                    {activeStory.rankLabel}
+                  </span>
+                  <h3 className="truncate font-heading text-sm font-semibold text-white sm:text-base">
+                    {activeStory.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveStory(null)}
+                  aria-label="Close video"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/25"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveStory(null)}
-                aria-label="Close video"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            <div className="relative aspect-video w-full bg-black">
-              <iframe
-                src={activeStory.youtubeEmbedUrl}
-                title={activeStory.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="h-full w-full border-0"
-              />
+              <div className="relative aspect-video w-full bg-black">
+                <iframe
+                  src={toYouTubeEmbedUrl(activeStory.youtubeEmbedUrl)}
+                  title={activeStory.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

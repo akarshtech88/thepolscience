@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { headers as getHeaders } from "next/headers";
 import { getPayload } from "payload";
@@ -7,7 +8,33 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ResourcesDetailClient } from "@/components/resources/ResourcesDetailClient";
 import { ResourcesAuthGate } from "@/components/ResourcesAuthGate";
-import { getCachedResourcesPage } from "@/lib/server/publicCache";
+import {
+  getCachedGlobalSeo,
+  getCachedResourcesPage,
+} from "@/lib/server/publicCache";
+import { buildPageMetadata } from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getCachedGlobalSeo("resources-page").catch(() => null);
+
+  return buildPageMetadata({
+    title: seo?.metaTitle || "Learning Resources & Courses",
+    description:
+      seo?.metaDescription ||
+      "Access structured PSIR Optional notes, 8-year PYQ compilations, PSIR Quote & Basic Kits, UGC NET/JRF materials, and GS Paper 2 Polity resources by Shashank Tyagi.",
+    path: "/resources",
+    keywords: seo?.keywords ?? [
+      "PSIR Optional Notes",
+      "PSIR PYQs",
+      "PSIR Quote Kit",
+      "PSIR Basic Kit",
+      "UGC NET Political Science",
+      "GS Paper 2 Polity Notes",
+    ],
+    ogImageUrl: seo?.ogImageUrl,
+    noIndex: seo?.noIndex,
+  });
+}
 
 export default async function ResourcesPage() {
   const headers = await getHeaders();

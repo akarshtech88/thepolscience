@@ -5,7 +5,16 @@ import config from "@/payload.config";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { HelpSupportClient } from "@/components/help-support/HelpSupportClient";
+import { ScrollRevealContainer } from "@/components/ui/ScrollRevealContainer";
 import { helpSupportData } from "@/lib/help/helpData";
+import { buildPageMetadata } from "@/lib/seo";
+
+export const metadata = buildPageMetadata({
+  title: "Help & Student Support",
+  description:
+    "Get answers to frequently asked questions, course access guidance, and direct student support from THE POLSCIENCE team.",
+  path: "/help-support",
+});
 
 export interface StudentSupportTicket {
   id: string;
@@ -56,13 +65,15 @@ export default async function HelpSupportPage() {
   return (
     <div className="min-h-screen text-ink">
       <Navbar user={navUser} />
-      <main>
-        <HelpSupportClient
-          content={helpSupportData}
-          userEmail={navUser?.email ?? null}
-          userTickets={userTickets}
-        />
-      </main>
+      <ScrollRevealContainer>
+        <main>
+          <HelpSupportClient
+            content={helpSupportData}
+            userEmail={navUser?.email ?? null}
+            userTickets={userTickets}
+          />
+        </main>
+      </ScrollRevealContainer>
       <Footer />
     </div>
   );

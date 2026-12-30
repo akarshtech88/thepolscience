@@ -102,16 +102,16 @@ export function revealOnScroll(
 ) {
   return gsap.fromTo(
     targets ?? trigger,
-    { y: 52, opacity: 0 },
+    { y: 36, opacity: 0 },
     {
       y: 0,
       opacity: 1,
-      duration: 0.9,
+      duration: 0.85,
       ease: "power3.out",
       clearProps: "transform",
       scrollTrigger: {
         trigger,
-        start: "top 86%",
+        start: "top 88%",
         once: true,
       },
     },
@@ -153,6 +153,29 @@ export function initScrollReveals(root: HTMLElement) {
     const revealEls = root.querySelectorAll<HTMLElement>('[data-gsap="reveal"]');
     revealEls.forEach((el) => {
       revealOnScroll(el);
+    });
+
+    const blurRevealEls = root.querySelectorAll<HTMLElement>(
+      '[data-gsap="blur-reveal"]',
+    );
+    blurRevealEls.forEach((el) => {
+      gsap.fromTo(
+        el,
+        { y: 26, opacity: 0, filter: "blur(10px)" },
+        {
+          y: 0,
+          opacity: 1,
+          filter: "blur(0px)",
+          duration: 0.85,
+          ease: "power3.out",
+          clearProps: "transform,filter",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 88%",
+            once: true,
+          },
+        },
+      );
     });
 
     const staggerGroups = root.querySelectorAll<HTMLElement>('[data-gsap="stagger"]');

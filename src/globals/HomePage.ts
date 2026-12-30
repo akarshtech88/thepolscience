@@ -1,5 +1,7 @@
 import type { Field, GlobalConfig } from "payload";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { isAdmin } from "../collections/access";
+import { buildSeoTab } from "./seoFields";
 
 function resourceCardFields(): Field[] {
   return [
@@ -28,6 +30,18 @@ export const HomePage: GlobalConfig = {
   access: {
     read: () => true,
     update: isAdmin,
+  },
+  hooks: {
+    afterChange: [
+      () => {
+        try {
+          revalidateTag("home-page", "max");
+          revalidatePath("/");
+        } catch {
+          // Ignore outside Next.js request context
+        }
+      },
+    ],
   },
   fields: [
     {
@@ -143,6 +157,7 @@ export const HomePage: GlobalConfig = {
             },
           ],
         },
+        buildSeoTab(),
       ],
     },
   ],

@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LifeBuoy, Mail } from "lucide-react";
-
-type ResourceTab = "psir" | "ugc" | "gs2";
+import { ArrowUpRight, Mail } from "lucide-react";
 
 function AgencyArrow({ className = "h-3 w-3" }: { className?: string }) {
   return (
@@ -45,30 +43,22 @@ const learningTracks: { label: string; href: string }[] = [
   { label: "PSIR Optional", href: "/resources?track=psir&subtab=notes" },
   { label: "UGC NET / JRF", href: "/resources?track=ugc&subtab=notes" },
   { label: "GS Paper 2 · Polity", href: "/resources?track=gs2&subtab=notes" },
-  { label: "AI PolScience", href: "/ai-polscience" },
-  { label: "Current Tracker", href: "/resources?track=gs2&subtab=notes" },
+  { label: "Answer Evaluation", href: "/answer-evaluation" },
+  { label: "Current Tracker", href: "/current-tracker" },
 ];
 
 const resourceLinks: { label: string; href: string }[] = [
   { label: "8 Year PSIR PYQs", href: "/resources?track=psir&subtab=pyqs" },
   { label: "PSIR Basic Kit", href: "/resources?track=psir&subtab=notes" },
   { label: "PSIR Quote Kit", href: "/resources?track=psir&subtab=notes" },
-  { label: "Class Notes", href: "/resources?track=psir&subtab=class-notes" },
 ];
 
 const CONTACT_EMAIL = "support@thepolscience.com";
 
 export function Footer() {
-  const handleTabSelect = (tab?: ResourceTab) => {
-    if (!tab) return;
-    window.dispatchEvent(
-      new CustomEvent("polscience:select-tab", { detail: tab }),
-    );
-  };
-
   return (
     <footer className="relative overflow-hidden border-t border-slate-200/80 bg-[#F8FAFC]">
-      {/* Footer Background Image from /public/images/footer_bg.webp (matching site bg overlay) */}
+      {/* Footer Background Image */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <Image
           src="/images/footer_bg.webp"
@@ -77,13 +67,13 @@ export function Footer() {
           sizes="100vw"
           className="object-cover object-bottom"
         />
-        <div className="absolute inset-0 bg-[#F8FAFC]/70" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#F8FAFC]/88 via-[#F8FAFC]/74 to-[#F8FAFC]/68" />
       </div>
 
-      {/* Clean Editorial Footer Layout */}
-      <div className="relative z-10 mx-auto max-w-7xl px-6 pt-16 pb-6 sm:px-8 md:pt-20">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
-          {/* Left: Brand Lockup + Editorial Tagline + CTAs */}
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pt-16 pb-6 sm:px-6 md:pt-20 lg:px-8">
+        {/* Top Row: Editorial Statement + Columns */}
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
+          {/* Left Brand & Editorial Statement */}
           <div className="lg:col-span-5">
             <Link href="/" className="inline-flex items-center gap-3">
               <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white bg-[#EFF6FF] shadow-xs">
@@ -106,14 +96,15 @@ export function Footer() {
               </div>
             </Link>
 
-            <p className="mt-5 max-w-sm font-heading text-xl leading-snug font-normal tracking-[-0.02em] text-[#0F172A]">
-              Polity and PSIR Optional, taught for conceptual command.
-            </p>
+            <h2 className="mt-6 max-w-md font-heading text-2xl leading-[1.2] font-normal tracking-[-0.025em] text-[#0F172A] sm:text-[28px]">
+              Polity and PSIR Optional, taught for{" "}
+              <span className="text-[#0F2A56]">conceptual command.</span>
+            </h2>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-4">
               <Link
                 href="/resources?track=psir&subtab=notes"
-                className="group/btn inline-flex items-center gap-2 rounded-full border border-[#0F2A56]/20 bg-white/80 p-1 pl-4 text-xs font-semibold text-[#0F2A56] shadow-2xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56] hover:bg-white"
+                className="group/btn inline-flex items-center gap-2 rounded-full border border-[#0F2A56]/20 bg-white/90 p-1 pl-4 text-xs font-semibold text-[#0F2A56] shadow-2xs backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56] hover:bg-white"
               >
                 <span>Start Learning</span>
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
@@ -123,13 +114,13 @@ export function Footer() {
 
               <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                104,431+ Students Mentored
+                1,04,431+ Students Mentored
               </span>
             </div>
           </div>
 
-          {/* Right: Borderless Editorial Link Columns */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
+          {/* Right Borderless Editorial Link Columns */}
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:pl-8">
             <div>
               <h3 className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F2A56]/75 uppercase">
                 Tracks
@@ -139,9 +130,10 @@ export function Footer() {
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      className="text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
+                      className="group inline-flex items-center gap-1 text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
                     >
-                      {item.label}
+                      <span>{item.label}</span>
+                      <ArrowUpRight className="h-3 w-3 opacity-0 transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-70" />
                     </Link>
                   </li>
                 ))}
@@ -157,36 +149,37 @@ export function Footer() {
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      className="text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
+                      className="group inline-flex items-center gap-1 text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
                     >
-                      {item.label}
+                      <span>{item.label}</span>
+                      <ArrowUpRight className="h-3 w-3 opacity-0 transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-70" />
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <h3 className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F2A56]/75 uppercase">
-                Contact Us
+                Support
               </h3>
-              <div className="mt-4 space-y-2.5">
+              <div className="mt-4 flex flex-col items-start gap-3">
                 <p className="text-xs leading-relaxed text-slate-600">
-                  For student queries &amp; course support:
+                  For course access &amp; student queries:
                 </p>
                 <a
                   href={`mailto:${CONTACT_EMAIL}?subject=PolScience%20Student%20Query`}
-                  className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[#0F2A56] transition-colors hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0F2A56] transition-colors hover:underline"
                 >
-                  <Mail className="h-4 w-4 shrink-0 hidden" />
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
                   <span className="whitespace-nowrap">{CONTACT_EMAIL}</span>
                 </a>
                 <Link
                   href="/help-support"
-                  className="inline-flex items-center gap-2 text-[13.5px] font-medium text-slate-700 transition-colors hover:text-[#0F2A56]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-300/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] backdrop-blur-sm transition-all hover:border-[#0F2A56]/40 hover:bg-white hover:text-[#0F2A56]"
                 >
-                  <LifeBuoy className="h-4 w-4 shrink-0 hidden" />
                   <span>Help &amp; Support</span>
+                  <ArrowUpRight className="h-3 w-3 text-[#0F766E]" />
                 </Link>
               </div>
             </div>
@@ -205,7 +198,7 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Subtle POLSCIENCE Watermark (~14% opacity, sits softly without competing with footer_bg.webp) */}
+      {/* Subtle POLSCIENCE Watermark */}
       <div
         aria-hidden="true"
         className="pointer-events-none relative z-10 mx-auto max-w-7xl overflow-hidden px-4 pt-2 pb-2 select-none"

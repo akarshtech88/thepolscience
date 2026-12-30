@@ -59,16 +59,22 @@ export async function GET(req: NextRequest) {
     });
 
     const tempPassword = crypto.randomBytes(24).toString("hex");
+    const adminEmails = (process.env.ADMIN_EMAILS || "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    const shouldBeAdmin = adminEmails.includes(email);
 
     if (existing.docs.length === 0) {
       await payload.create({
         collection: "users",
+        overrideAccess: true,
         data: {
           email,
           password: tempPassword,
           name: profile?.name || email.split("@")[0],
           avatarUrl: profile?.picture || "",
-          role: "student",
+          role: shouldBeAdmin ? "admin" : "student",
           authProvider: "google",
           plan: "free",
         },
@@ -77,10 +83,14 @@ export async function GET(req: NextRequest) {
       await payload.update({
         collection: "users",
         id: existing.docs[0].id,
+        overrideAccess: true,
         data: {
           password: tempPassword,
           name: existing.docs[0].name || profile?.name,
           avatarUrl: profile?.picture || existing.docs[0].avatarUrl,
+          loginAttempts: 0,
+          lockUntil: null,
+          ...(shouldBeAdmin ? { role: "admin" } : {}),
         },
       });
     }
@@ -90,7 +100,10 @@ export async function GET(req: NextRequest) {
       data: { email, password: tempPassword },
     });
 
-    const safeNext = nextPath.startsWith("/") ? nextPath : "/resources";
+    const safeNext =
+      nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? nextPath
+        : "/resources";
     const response = NextResponse.redirect(new URL(safeNext, origin));
 
     if (loginResult.token) {
@@ -102,6 +115,14 @@ export async function GET(req: NextRequest) {
         maxAge: 60 * 60 * 24 * 7,
       });
     }
+
+    response.cookies.set("polscience_login_hint", email, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 90,
+    });
 
     return response;
   } catch (err) {

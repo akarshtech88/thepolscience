@@ -1,5 +1,6 @@
 import type { Field, GlobalConfig } from "payload";
 import { isAdmin } from "../collections/access";
+import { buildSeoTab } from "./seoFields";
 
 function buildTrackFields(prefix: "psir" | "ugc" | "gs2"): Field[] {
   return [
@@ -118,6 +119,7 @@ export const ResourcesPage: GlobalConfig = {
         { label: "1. PSIR Optional", fields: buildTrackFields("psir") },
         { label: "2. UGC NET / JRF", fields: buildTrackFields("ugc") },
         { label: "3. GS Paper 2", fields: buildTrackFields("gs2") },
+        buildSeoTab(),
       ],
     },
   ],

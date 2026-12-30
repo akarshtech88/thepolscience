@@ -1,5 +1,6 @@
 import type { GlobalConfig } from "payload";
 import { isAdmin } from "../collections/access";
+import { buildSeoTab } from "./seoFields";
 
 export const AiPolSciencePage: GlobalConfig = {
   slug: "ai-polscience-page",
@@ -53,6 +54,7 @@ export const AiPolSciencePage: GlobalConfig = {
             { name: "gsCtaLabel", type: "text" },
           ],
         },
+        buildSeoTab(),
       ],
     },
   ],

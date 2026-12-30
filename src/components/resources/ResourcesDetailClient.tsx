@@ -15,9 +15,9 @@ import {
   Lock,
   LogOut,
   NotebookPen,
+  PenLine,
   RotateCw,
   ShieldCheck,
-  Sparkles,
   User as UserIcon,
   X,
   XCircle,
@@ -77,7 +77,7 @@ const subTabs: {
   { key: "pyqs", label: "PYQs", icon: FileText },
   { key: "flashcards", label: "Flashcards", icon: Layers },
   { key: "mcqs", label: "MCQs", icon: HelpCircle },
-  { key: "class-notes", label: "Class Notes", icon: NotebookPen },
+  // { key: "class-notes", label: "Class Notes", icon: NotebookPen },
 ];
 
 const trackOrder: ResourceTrack[] = ["psir", "ugc", "gs2"];
@@ -100,8 +100,7 @@ export function ResourcesDetailClient({
   const initialSubTab: ResourceSubTab =
     subtabParam === "pyqs" ||
     subtabParam === "flashcards" ||
-    subtabParam === "mcqs" ||
-    subtabParam === "class-notes"
+    subtabParam === "mcqs"
       ? subtabParam
       : "notes";
 
@@ -177,20 +176,27 @@ export function ResourcesDetailClient({
       subtabParam === "notes" ||
       subtabParam === "pyqs" ||
       subtabParam === "flashcards" ||
-      subtabParam === "mcqs" ||
-      subtabParam === "class-notes"
+      subtabParam === "mcqs"
     ) {
       setActiveSubTab(subtabParam);
     }
   }, [subtabParam]);
 
-  // GSAP Header Entrance
+  // GSAP Header Entrance (Blur Reveal)
   useEffect(() => {
     if (!headerRef.current) return;
     gsap.fromTo(
       headerRef.current.children,
-      { y: 14, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.55, stagger: 0.06, ease: "power3.out" },
+      { y: 20, opacity: 0, filter: "blur(10px)" },
+      {
+        y: 0,
+        opacity: 1,
+        filter: "blur(0px)",
+        duration: 0.75,
+        stagger: 0.08,
+        ease: "power3.out",
+        clearProps: "transform,filter",
+      },
     );
   }, [activeTrack]);
 
@@ -270,10 +276,6 @@ export function ResourcesDetailClient({
   };
 
   const switchSubTab = (subtab: ResourceSubTab) => {
-    if (subtab === "class-notes" && user?.plan !== "pro") {
-      setPricingOpen(true);
-      return;
-    }
     setActiveSubTab(subtab);
     router.replace(`/resources?track=${activeTrack}&subtab=${subtab}`, {
       scroll: false,
@@ -332,15 +334,15 @@ export function ResourcesDetailClient({
           {/* Right: Impressive SaaS Bar (AI PolScience + Current Tracker + User Profile Icon) */}
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
-              href="/ai-polscience"
+              href="/answer-evaluation"
               className="hidden items-center gap-1.5 rounded-full border border-[#0F2A56]/15 bg-gradient-to-r from-[#EFF6FF] to-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2A56] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#0F2A56]/35 sm:inline-flex"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#0F2A56]" />
-              <span>AI PolScience</span>
+              <PenLine className="h-3.5 w-3.5 text-[#0F2A56]" />
+              <span>Answer Evaluation</span>
             </Link>
 
             <Link
-              href="/#current-tracker"
+              href="/current-tracker"
               className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-emerald-50 sm:inline-flex"
             >
               <span className="relative flex h-2 w-2">
@@ -419,6 +421,7 @@ export function ResourcesDetailClient({
                             {formattedJoined}
                           </span>
                         </div>
+                        {/* Plan row hidden in Free Hobby mode
                         <div className="flex items-center justify-between">
                           <span className="inline-flex items-center gap-1.5">
                             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
@@ -428,6 +431,7 @@ export function ResourcesDetailClient({
                             {resolvedPackLabel}
                           </span>
                         </div>
+                        */}
                       </div>
 
                       <div className="mt-4 flex flex-col gap-1 border-t border-slate-200/70 pt-3">
@@ -547,11 +551,11 @@ export function ResourcesDetailClient({
                   key={book.id}
                   data-ws-card
                   onClick={() => {
-                    if (!book.externalUrl) setOpenBook(book);
+                    if (!book.externalUrl && book.pdfUrl) setOpenBook(book);
                   }}
                   className={[
                     "group/btn flex items-stretch gap-5 rounded-[24px] border border-white/85 bg-white/65 p-4 shadow-[0_14px_38px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56]/25 hover:bg-white/90 hover:shadow-[0_22px_52px_rgba(15,23,42,0.1)]",
-                    book.externalUrl ? "" : "cursor-pointer",
+                    !book.externalUrl && book.pdfUrl ? "cursor-pointer" : "",
                   ].join(" ")}
                 >
                   {/* Clean Unobstructed Book Cover on Left */}
@@ -602,7 +606,7 @@ export function ResourcesDetailClient({
                             <AgencyArrow className="h-2.5 w-2.5" />
                           </span>
                         </a>
-                      ) : (
+                      ) : book.pdfUrl ? (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -616,6 +620,10 @@ export function ResourcesDetailClient({
                             <AgencyArrow className="h-2.5 w-2.5" />
                           </span>
                         </button>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 font-mono text-[10.5px] font-semibold whitespace-nowrap text-slate-500 uppercase">
+                          Coming Soon
+                        </span>
                       )}
                     </div>
                   </div>
@@ -941,10 +949,12 @@ export function ResourcesDetailClient({
       </div>
 
       <PdfFlipbookModal book={openBook} onClose={() => setOpenBook(null)} />
+      {/* Paid plan modal disabled for Free Hobby mode
       <ClassNotesPricingModal
         open={pricingOpen}
         onClose={() => setPricingOpen(false)}
       />
+      */}
 
       {/* Docked Left-Edge Editorial Menu Tab */}
       <button
@@ -1095,19 +1105,7 @@ export function ResourcesDetailClient({
                   {user.email}
                 </p>
                 <div className="mt-2 flex items-center justify-between text-[10px] font-mono text-slate-500 uppercase">
-                  <span>
-                    {user.plan === "pro" ? "Pro Pack" : "Free Plan"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSidebarOpen(false);
-                      setPricingOpen(true);
-                    }}
-                    className="cursor-pointer font-semibold text-[#0F2A56] hover:underline"
-                  >
-                    Upgrade
-                  </button>
+                  <span>Student Desk</span>
                 </div>
               </div>
             )}

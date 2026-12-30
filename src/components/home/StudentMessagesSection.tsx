@@ -133,10 +133,13 @@ export function StudentMessagesSection({
     <section
       id="student-messages"
       data-gsap="reveal"
-      className="mx-auto max-w-6xl border-t border-slate-200/80 px-6 pt-16 pb-24"
+      className="mx-auto max-w-7xl border-t border-slate-200/80 px-4 pt-16 pb-24 sm:px-6 lg:px-8"
     >
       {/* Centered Header Flanked by Hairline Rules */}
-      <div className="mx-auto mb-14 flex max-w-3xl items-center gap-4">
+      <div
+        data-gsap="blur-reveal"
+        className="mx-auto mb-14 flex max-w-3xl items-center gap-4"
+      >
         <span className="h-px flex-1 bg-slate-300/80" />
         <SectionEyebrow size="md" className="text-center sm:text-sm">
           {heading}

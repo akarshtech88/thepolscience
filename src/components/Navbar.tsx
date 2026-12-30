@@ -8,6 +8,7 @@ import { gsap } from "@/lib/gsap";
 import {
   BookOpen,
   Calendar,
+  PenLine,
   LogOut,
   Menu,
   ShieldCheck,
@@ -49,9 +50,9 @@ interface DropdownCardItem {
 const psirDropdownItems: DropdownCardItem[] = [
   {
     title: "Paper 1 · Sec A",
-    subtitle: "Political Theory — Handwritten Notes & PYQs",
+    subtitle: "Political Theory — Short Notes & PYQs",
     badge: "Paper I · A",
-    cover: "/images/thumbnail/pdf_cover/paper_1sA.webp",
+    cover: "/images/thumbnail/pdf_cover/paper1_partA.webp",
     ctaLabel: "Open Notes",
     href: "/resources?track=psir&subtab=notes",
   },
@@ -59,7 +60,7 @@ const psirDropdownItems: DropdownCardItem[] = [
     title: "Paper 1 · Sec B",
     subtitle: "Indian Government & Politics",
     badge: "Paper I · B",
-    cover: "/images/thumbnail/pdf_cover/paper1_sB.webp",
+    cover: "/images/thumbnail/pdf_cover/paper1_partB.webp",
     ctaLabel: "Open Notes",
     href: "/resources?track=psir&subtab=notes",
   },
@@ -67,7 +68,7 @@ const psirDropdownItems: DropdownCardItem[] = [
     title: "Paper 2 · Sec A",
     subtitle: "Comparative Politics & IR",
     badge: "Paper II · A",
-    cover: "/images/thumbnail/pdf_cover/paper2_sA.webp",
+    cover: "/images/thumbnail/pdf_cover/paper2_partA.webp",
     ctaLabel: "Open Notes",
     href: "/resources?track=psir&subtab=notes",
   },
@@ -75,17 +76,17 @@ const psirDropdownItems: DropdownCardItem[] = [
     title: "Paper 2 · Sec B",
     subtitle: "India and the World",
     badge: "Paper II · B",
-    cover: "/images/thumbnail/pdf_cover/paper2_sB.webp",
+    cover: "/images/thumbnail/pdf_cover/paper2_partB.webp",
     ctaLabel: "Open Notes",
     href: "/resources?track=psir&subtab=notes",
   },
   {
-    title: "8 Year PSIR PYQ Solved",
-    subtitle: "2019–2026 Complete Solutions",
-    badge: "PYQ Kit",
-    cover: "/images/thumbnail/pdf_cover/8year_psirpyq.webp",
+    title: "UPSC PSIR Basic Kit",
+    subtitle: "Topicwise PYQs (2017–2026) & Syllabus",
+    badge: "Starter Kit",
+    cover: "/images/thumbnail/pdf_cover/psir_basickit.webp",
     ctaLabel: "Open Kit",
-    href: "/resources?track=psir&subtab=pyqs",
+    href: "/resources?track=psir&subtab=notes",
   },
   {
     title: "PSIR Quote Kit",
@@ -139,7 +140,7 @@ const resourceNavTabs: {
     key: "psir",
     label: "PSIR Optional",
     eyebrow: "UPSC CSE · PSIR Optional",
-    heading: "Handwritten Notes, PYQs & Model Answers",
+    heading: "Short Notes, PYQs & Model Answers",
     items: psirDropdownItems,
   },
   {
@@ -287,7 +288,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
   const resolvedPackLabel =
     activeUser?.activePackLabel ||
     fetchedPackLabel ||
-    (activeUser?.plan === "pro" ? "Pro Pack" : "Free");
+    (activeUser?.plan === "pro" ? "Pro Pack" : "Free Access");
 
   useEffect(() => {
     const handleScroll = () => {
@@ -383,17 +384,17 @@ export function Navbar({ user, userEmail }: NavbarProps) {
         <div className="relative mx-auto max-w-6xl">
           <div
             className={[
-              "mx-auto flex items-center justify-between gap-2 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:gap-4",
+              "mx-auto flex items-center justify-between gap-2 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-[max-width,padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[max-width] sm:gap-3",
               isScrolled
-                ? "max-w-5xl rounded-full px-3 py-2 shadow-[0_14px_42px_rgba(15,23,42,0.12)] sm:px-3.5"
-                : "max-w-6xl rounded-full px-3 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)] sm:px-4",
+                ? "max-w-[min(100%,1060px)] rounded-full px-3 py-1.5 shadow-[0_14px_42px_rgba(15,23,42,0.12)] sm:px-3.5"
+                : "max-w-[min(100%,1240px)] rounded-full px-3 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)] sm:px-4",
             ].join(" ")}
           >
             {/* Brand Lockup */}
             <Link
               href="/"
               onMouseEnter={() => setOpenDropdown(null)}
-              className="group flex min-w-0 flex-1 items-center gap-2 transition-opacity hover:opacity-90 sm:gap-3 lg:flex-initial"
+              className="group flex min-w-0 flex-1 items-center gap-2 transition-opacity hover:opacity-90 sm:gap-3 lg:flex-initial lg:shrink-0"
             >
               <div
                 className={[
@@ -412,7 +413,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                 />
               </div>
               <div className="flex min-w-0 flex-col justify-center leading-none">
-                <span className="text-[12.5px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase sm:text-[13.5px]">
+                <span className="whitespace-nowrap text-[12.5px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase sm:text-[13.5px]">
                   THE POLSCIENCE
                 </span>
                 <span className="mt-0.5 truncate text-[9.5px] font-medium tracking-tight text-slate-600 sm:mt-1 sm:text-[10.5px] sm:whitespace-nowrap">
@@ -439,7 +440,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                       href={href}
                       onClick={(e) => handleProtectedNav(e, href)}
                       className={[
-                        "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-all duration-200",
+                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-200",
                         isActive
                           ? "bg-white/90 text-[#0F2A56] shadow-xs"
                           : "text-slate-700 hover:bg-white/75 hover:text-[#0F2A56]",
@@ -468,21 +469,31 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                 );
               })}
 
-              <Link
-                href="/ai-polscience"
-                onClick={(e) => handleProtectedNav(e, "/ai-polscience")}
-                onMouseEnter={() => setOpenDropdown(null)}
-                className="inline-flex items-center rounded-full px-3 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-slate-700 transition-all duration-200 hover:bg-white/75 hover:text-[#0F2A56]"
-              >
-                AI PolScience
-              </Link>
+              <div className="relative isolate rounded-full">
+                <div
+                  aria-hidden="true"
+                  className="animate-glow-tr-bl pointer-events-none absolute -inset-0.5 z-0 rounded-full opacity-80 blur-[5px]"
+                />
+                <Link
+                  href="/answer-evaluation"
+                  onClick={(e) => handleProtectedNav(e, "/answer-evaluation")}
+                  onMouseEnter={() => setOpenDropdown(null)}
+                  className="group/btn relative z-10 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 py-1 pr-1 pl-3 text-[12.5px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-2xs transition-colors duration-200 hover:border-[#0F2A56]/30 hover:bg-white"
+                >
+                  <PenLine className="h-3.5 w-3.5 shrink-0 text-[#0F2A56]" />
+                  <span>Answer Evaluation</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                    <AgencyArrow className="h-2.5 w-2.5" />
+                  </span>
+                </Link>
+              </div>
 
               <Link
-                href="/#current-tracker"
+                href="/current-tracker"
                 onMouseEnter={() => setOpenDropdown(null)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-slate-700 transition-all duration-200 hover:bg-white/75 hover:text-[#0F2A56]"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-slate-700 transition-colors duration-200 hover:bg-white/75 hover:text-[#0F2A56]"
               >
-                <span className="relative flex h-2 w-2">
+                <span className="relative flex h-2 w-2 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
                 </span>
@@ -565,6 +576,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                               {formatJoinedDate(activeUser.createdAt)}
                             </span>
                           </div>
+                          {/* Plan row hidden in Free Hobby mode
                           <div className="flex items-center justify-between">
                             <span className="inline-flex items-center gap-1.5">
                               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
@@ -574,6 +586,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                               {resolvedPackLabel}
                             </span>
                           </div>
+                          */}
                         </div>
 
                         <div className="mt-4 flex flex-col gap-1 border-t border-slate-200/70 pt-3">
@@ -694,13 +707,26 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                   {activeDropdownData.items.map((item) => {
                     const cardContent = (
                       <div className="group/btn relative flex items-center gap-3.5 rounded-2xl border border-white/75 bg-white/45 p-2.5 shadow-2xs backdrop-blur-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0F2A56]/25 hover:bg-white/65 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]">
-                        <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-white/80 bg-white/60">
+                        <div
+                          className={[
+                            "relative shrink-0 overflow-hidden rounded-xl border border-white/80 bg-white/60",
+                            item.badge === "Playlist"
+                              ? "h-14 w-24"
+                              : "h-20 w-16",
+                          ].join(" ")}
+                        >
                           <Image
                             src={item.cover}
                             alt={item.title}
                             fill
-                            sizes="64px"
-                            className="object-cover object-top transition-transform duration-300 group-hover/btn:scale-105"
+                            sizes={item.badge === "Playlist" ? "192px" : "128px"}
+                            unoptimized={item.badge === "Playlist"}
+                            className={[
+                              "object-cover transition-transform duration-300 group-hover/btn:scale-105",
+                              item.badge === "Playlist"
+                                ? "object-center"
+                                : "object-top",
+                            ].join(" ")}
                           />
                         </div>
                         <div className="min-w-0 flex-1 pr-6 pb-2">
@@ -921,19 +947,28 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                   );
                 })}
 
-                <Link
-                  href="/ai-polscience"
-                  onClick={(e) => handleProtectedNav(e, "/ai-polscience")}
-                  className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
-                >
-                  <span>AI PolScience</span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
-                    <AgencyArrow className="h-3 w-3" />
-                  </span>
-                </Link>
+                <div className="relative isolate rounded-2xl">
+                  <div
+                    aria-hidden="true"
+                    className="animate-glow-tr-bl pointer-events-none absolute -inset-0.5 z-0 rounded-2xl opacity-85 blur-[6px]"
+                  />
+                  <Link
+                    href="/answer-evaluation"
+                    onClick={(e) => handleProtectedNav(e, "/answer-evaluation")}
+                    className="relative z-10 flex items-center justify-between rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <PenLine className="h-4 w-4 text-[#0F2A56]" />
+                      <span>Answer Evaluation</span>
+                    </span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                      <AgencyArrow className="h-3 w-3" />
+                    </span>
+                  </Link>
+                </div>
 
                 <Link
-                  href="/#current-tracker"
+                  href="/current-tracker"
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
                 >
@@ -976,9 +1011,11 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                             {activeUser.email}
                           </p>
                         </div>
+                        {/* Plan badge hidden in Free Hobby mode
                         <span className="max-w-[110px] truncate rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0F2A56] uppercase">
                           {resolvedPackLabel}
                         </span>
+                        */}
                       </div>
 
                       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1105,8 +1142,8 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                 Continue to THE POLSCIENCE
               </h2>
               <p className="mt-1.5 max-w-[280px] text-xs leading-relaxed text-slate-600">
-                Sign in to open courses, PDF books, Current Tracker and AI
-                PolScience.
+                Sign in to open courses, PDF books, Current Tracker and Answer
+                Evaluation.
               </p>
             </div>
 

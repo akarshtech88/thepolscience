@@ -37,7 +37,7 @@ export function AboutSection({
     <section
       id="about"
       data-gsap="reveal"
-      className="mx-auto max-w-6xl border-t border-slate-200/80 px-6 pt-10 pb-14 md:pt-12 md:pb-20"
+      className="mx-auto max-w-7xl border-t border-slate-200/80 px-4 pt-10 pb-14 sm:px-6 md:pt-12 md:pb-20 lg:px-8"
     >
       <div className="grid items-center gap-12 lg:grid-cols-12 lg:items-stretch lg:gap-16">
         {/* Left: Editorial Portrait with Progressive Bottom Blur & Direct Overlay */}
@@ -90,9 +90,11 @@ export function AboutSection({
 
         {/* Right: Editorial Narrative & Architectural Credential Ledger */}
         <div className="lg:col-span-7">
-          <div className="flex items-center gap-3">
-            <span className="bg-brand/40 h-px w-8" />
-            <SectionEyebrow>{eyebrow}</SectionEyebrow>
+          <div data-gsap="blur-reveal">
+            <div className="flex items-center gap-3">
+              <span className="bg-brand/40 h-px w-8" />
+              <SectionEyebrow>{eyebrow}</SectionEyebrow>
+            </div>
           </div>
 
           <SectionHeading

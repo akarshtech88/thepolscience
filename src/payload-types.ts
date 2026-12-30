@@ -78,6 +78,7 @@ export interface Config {
     'answer-submissions': AnswerSubmission;
     'usage-counter': UsageCounter;
     'support-tickets': SupportTicket;
+    'current-affairs': CurrentAffair;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -96,6 +97,7 @@ export interface Config {
     'answer-submissions': AnswerSubmissionsSelect<false> | AnswerSubmissionsSelect<true>;
     'usage-counter': UsageCounterSelect<false> | UsageCounterSelect<true>;
     'support-tickets': SupportTicketsSelect<false> | SupportTicketsSelect<true>;
+    'current-affairs': CurrentAffairsSelect<false> | CurrentAffairsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -181,6 +183,8 @@ export interface User {
 export interface Media {
   id: number;
   alt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -361,6 +365,35 @@ export interface SupportTicket {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "current-affairs".
+ */
+export interface CurrentAffair {
+  id: number;
+  title: string;
+  sourceUrl: string;
+  publishedDate: string;
+  trackerType: 'psir' | 'gs' | 'both';
+  syllabusTag: string;
+  summaryBullets?:
+    | {
+        point: string;
+        id?: string | null;
+      }[]
+    | null;
+  thinkers?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
+  coreDebate?: string | null;
+  expectedQuestion?: string | null;
+  detailedAnalysis?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -426,6 +459,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'support-tickets';
         value: number | SupportTicket;
+      } | null)
+    | ({
+        relationTo: 'current-affairs';
+        value: number | CurrentAffair;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -503,6 +540,8 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -655,6 +694,34 @@ export interface SupportTicketsSelect<T extends boolean = true> {
   topic?: T;
   message?: T;
   status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "current-affairs_select".
+ */
+export interface CurrentAffairsSelect<T extends boolean = true> {
+  title?: T;
+  sourceUrl?: T;
+  publishedDate?: T;
+  trackerType?: T;
+  syllabusTag?: T;
+  summaryBullets?:
+    | T
+    | {
+        point?: T;
+        id?: T;
+      };
+  thinkers?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  coreDebate?: T;
+  expectedQuestion?: T;
+  detailedAnalysis?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -854,6 +921,19 @@ export interface HomePage {
         id?: string | null;
       }[]
     | null;
+  seo?: {
+    /**
+     * Optional override for the page <title> and OpenGraph title.
+     */
+    metaTitle?: string | null;
+    /**
+     * Optional override for meta description and social sharing.
+     */
+    metaDescription?: string | null;
+    keywords?: string | null;
+    ogImage?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1142,6 +1222,19 @@ export interface ResourcesPage {
         id?: string | null;
       }[]
     | null;
+  seo?: {
+    /**
+     * Optional override for the page <title> and OpenGraph title.
+     */
+    metaTitle?: string | null;
+    /**
+     * Optional override for meta description and social sharing.
+     */
+    metaDescription?: string | null;
+    keywords?: string | null;
+    ogImage?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1172,6 +1265,19 @@ export interface AiPolsciencePage {
   gsBullet1?: string | null;
   gsBullet2?: string | null;
   gsCtaLabel?: string | null;
+  seo?: {
+    /**
+     * Optional override for the page <title> and OpenGraph title.
+     */
+    metaTitle?: string | null;
+    /**
+     * Optional override for meta description and social sharing.
+     */
+    metaDescription?: string | null;
+    keywords?: string | null;
+    ogImage?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1329,6 +1435,15 @@ export interface HomePageSelect<T extends boolean = true> {
         innerSurface?: T;
         badgeColor?: T;
         id?: T;
+      };
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        keywords?: T;
+        ogImage?: T;
+        noIndex?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1618,6 +1733,15 @@ export interface ResourcesPageSelect<T extends boolean = true> {
         linkedPdfId?: T;
         id?: T;
       };
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        keywords?: T;
+        ogImage?: T;
+        noIndex?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1648,6 +1772,15 @@ export interface AiPolsciencePageSelect<T extends boolean = true> {
   gsBullet1?: T;
   gsBullet2?: T;
   gsCtaLabel?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        keywords?: T;
+        ogImage?: T;
+        noIndex?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -122,13 +122,14 @@ export async function POST(req: NextRequest) {
     });
     const isDailyQuestion = dailyRes.docs.length > 0;
 
-    // Check active pack
+    // Paid plan pack gating (disabled in Free Hobby mode; set ENABLE_PAID_PLANS=true to re-enable)
+    const paidPlansEnabled = process.env.ENABLE_PAID_PLANS === "true";
     const legacyProUnlimited =
       user.plan === "pro" &&
       process.env.ENABLE_LEGACY_PRO_UNLIMITED === "true";
 
     let eligiblePack = null;
-    if (!legacyProUnlimited) {
+    if (paidPlansEnabled && !legacyProUnlimited) {
       eligiblePack = await findEligibleUserPack(
         payload,
         user.id,

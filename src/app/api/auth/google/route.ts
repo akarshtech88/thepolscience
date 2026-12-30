@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
   }
 
   const nextPath = req.nextUrl.searchParams.get("next") || "/resources";
+  const loginHint = req.cookies.get("polscience_login_hint")?.value?.trim();
   const origin = req.nextUrl.origin;
   const redirectUri = `${origin}/api/auth/google/callback`;
 
@@ -17,7 +18,11 @@ export async function GET(req: NextRequest) {
   googleAuthUrl.searchParams.set("redirect_uri", redirectUri);
   googleAuthUrl.searchParams.set("response_type", "code");
   googleAuthUrl.searchParams.set("scope", "openid email profile");
-  googleAuthUrl.searchParams.set("prompt", "select_account");
+  if (loginHint) {
+    googleAuthUrl.searchParams.set("login_hint", loginHint);
+  } else {
+    googleAuthUrl.searchParams.set("prompt", "select_account");
+  }
   googleAuthUrl.searchParams.set("state", encodeURIComponent(nextPath));
 
   return NextResponse.json({

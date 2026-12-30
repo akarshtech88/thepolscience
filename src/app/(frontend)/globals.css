@@ -65,3 +65,30 @@
     height: 0;
   }
 }
+
+@keyframes glowSweepTrBl {
+  0% {
+    background-position: 100% 0%;
+  }
+  100% {
+    background-position: 0% 100%;
+  }
+}
+
+.animate-glow-tr-bl {
+  background-image: linear-gradient(
+    225deg,
+    transparent 0%,
+    rgba(147, 197, 253, 0.7) 15%,
+    rgba(59, 130, 246, 0.65) 28%,
+    rgba(37, 99, 235, 0.5) 36%,
+    transparent 48%,
+    transparent 52%,
+    rgba(147, 197, 253, 0.7) 65%,
+    rgba(59, 130, 246, 0.65) 78%,
+    rgba(37, 99, 235, 0.5) 86%,
+    transparent 100%
+  );
+  background-size: 200% 200%;
+  animation: glowSweepTrBl 2.6s linear infinite;
+}

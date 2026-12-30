@@ -269,10 +269,14 @@ export function LearningResourcesSection({
   return (
     <section
       id="author-courses"
-      className="mx-auto max-w-7xl border-t border-slate-200/80 px-4 pt-16 pb-20 sm:px-6 md:pt-20 md:pb-24"
+      data-gsap="reveal"
+      className="mx-auto max-w-7xl border-t border-slate-200/80 px-4 pt-16 pb-20 sm:px-6 md:pt-20 md:pb-24 lg:px-8"
     >
       {/* Header: Heading on Left · Section Paragraph on Right */}
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-8 lg:flex-row lg:items-end">
+      <div
+        data-gsap="blur-reveal"
+        className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-8 lg:flex-row lg:items-end"
+      >
         <div className="max-w-2xl">
           <SectionEyebrow>{eyebrow}</SectionEyebrow>
           <SectionHeading size="xl" className="mt-2.5">

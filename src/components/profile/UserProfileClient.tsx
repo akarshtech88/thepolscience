@@ -106,10 +106,10 @@ export function UserProfileClient({
   };
 
   const infoRows = [
-    { icon: Mail, label: "Gmail / Email", value: user.email },
+    { icon: Mail, label: "Email", value: user.email },
     {
       icon: Calendar,
-      label: "Joined Date",
+      label: "Member Since",
       value: formatDate(user.createdAt),
     },
     {
@@ -118,19 +118,9 @@ export function UserProfileClient({
       value: formatDate(user.updatedAt || user.createdAt),
     },
     {
-      icon: ShieldCheck,
-      label: "Auth Provider",
-      value: user.authProvider === "google" ? "Google OAuth" : "Email",
-    },
-    {
-      icon: Sparkles,
-      label: "Subscription Plan",
-      value: subscriptionLabel,
-    },
-    {
-      icon: Hash,
-      label: "Account ID",
-      value: user.id ? `#${String(user.id)}` : "—",
+      icon: BookOpen,
+      label: "Courses",
+      value: "PSIR · UGC NET · GS Paper 2",
     },
   ];
 
@@ -200,6 +190,7 @@ export function UserProfileClient({
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>Open Study Desk</span>
               </Link>
+              {/* Paid plan upgrade disabled for Free Hobby mode
               {activeUserPacks.length === 0 && user.plan !== "pro" && (
                 <button
                   type="button"
@@ -210,6 +201,7 @@ export function UserProfileClient({
                   <span>Upgrade Plan</span>
                 </button>
               )}
+              */}
             </div>
           </div>
 
@@ -239,71 +231,34 @@ export function UserProfileClient({
             })}
           </div>
 
-          {/* Active Packs & Question Credits */}
+          {/* Active Packs & Plan Status hidden in Free Hobby mode
           <div className="mt-6 border-t border-slate-200/75 pt-6">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F2A56] uppercase">
-                  Active Packs &amp; Question Credits
+                  Plan &amp; Access
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Each programme uses its own active pack balance.
+                  All Study Desk books, PYQs, flashcards, MCQs, and AI PolScience are currently free to access.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setPricingOpen(true)}
-                className="cursor-pointer rounded-full border border-[#0F2A56]/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2A56] hover:bg-[#0F2A56] hover:text-white"
-              >
-                {activeUserPacks.length > 0 ? "Buy More Packs" : "See Packs"}
-              </button>
             </div>
 
-            {activeUserPacks.length > 0 ? (
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {activeUserPacks.map((pack) => (
-                  <div
-                    key={pack.id}
-                    data-profile-item
-                    className="rounded-2xl border border-slate-200/80 bg-white/85 p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#0F172A]">
-                        {pack.packName}
-                      </span>
-                      <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[9.5px] font-bold text-[#0F2A56] uppercase">
-                        {pack.kind === "daily_programme"
-                          ? "Daily Programme"
-                          : pack.kind === "notes"
-                            ? "Class Notes"
-                            : "Pay Per Question"}
-                      </span>
-                    </div>
-                    <p className="mt-2 font-mono text-xs font-semibold text-[#0F2A56]">
-                      {pack.questionsRemaining} / {pack.questionsTotal} questions left
-                    </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-                      {pack.expiresAt
-                        ? `Valid until ${formatDate(pack.expiresAt)}`
-                        : "No expiry"}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white/60 p-4 text-xs text-slate-500">
-                No active evaluation pack yet. Click <strong>See Packs</strong> to unlock AI PolScience evaluations.
-              </div>
-            )}
+            <div className="mt-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-xs font-medium text-emerald-900">
+              Free Access Enabled — No active paid pack required.
+            </div>
           </div>
+          */}
         </div>
       </div>
 
+      {/* Paid pricing modal disabled for Free Hobby mode
       <ClassNotesPricingModal
         open={pricingOpen}
         onClose={() => setPricingOpen(false)}
         onPurchased={() => router.refresh()}
       />
+      */}
     </div>
   );
 }

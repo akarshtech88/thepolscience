@@ -21,7 +21,6 @@ import {
   PenLine,
   Play,
   ShieldCheck,
-  Sparkles,
   UploadCloud,
   User as UserIcon,
   X,
@@ -203,13 +202,14 @@ export function AiPolScienceClient({
         if (header) {
           gsap.fromTo(
             header,
-            { y: 14, opacity: 0 },
+            { y: 22, opacity: 0, filter: "blur(10px)" },
             {
               y: 0,
               opacity: 1,
-              duration: 0.45,
-              ease: "power2.out",
-              clearProps: "transform,opacity",
+              filter: "blur(0px)",
+              duration: 0.75,
+              ease: "power3.out",
+              clearProps: "transform,opacity,filter",
             },
           );
         }
@@ -290,9 +290,9 @@ export function AiPolScienceClient({
     );
     setDateIdx(Math.max(0, nextSchedules.length - 1));
     if (nextView === "hub") {
-      router.push("/ai-polscience", { scroll: false });
+      router.push("/answer-evaluation", { scroll: false });
     } else {
-      router.push(`/ai-polscience?program=${nextView}`, { scroll: false });
+      router.push(`/answer-evaluation?program=${nextView}`, { scroll: false });
     }
   };
 
@@ -609,7 +609,7 @@ export function AiPolScienceClient({
             </Link>
 
             <Link
-              href="/#current-tracker"
+              href="/current-tracker"
               className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-emerald-50 sm:inline-flex"
             >
               <span className="relative flex h-2 w-2">
@@ -686,6 +686,7 @@ export function AiPolScienceClient({
                           {formattedJoined}
                         </span>
                       </div>
+                      {/* Plan row hidden in Free Hobby mode
                       <div className="flex items-center justify-between">
                         <span className="inline-flex items-center gap-1.5">
                           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
@@ -695,6 +696,7 @@ export function AiPolScienceClient({
                           {profilePlanLabel}
                         </span>
                       </div>
+                      */}
                     </div>
 
                     <div className="mt-4 flex flex-col gap-1 border-t border-slate-200/70 pt-3">
@@ -732,7 +734,7 @@ export function AiPolScienceClient({
           <div>
             <header data-hub-header className="mx-auto max-w-3xl text-center">
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-[0.16em] text-[#0F2A56] uppercase">
-                <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
+                <PenLine className="h-3.5 w-3.5 text-[#0F766E]" />
                 {hubContent.eyebrow}
               </span>
               <h1 className="mt-2.5 font-heading text-3xl leading-[1.1] font-normal tracking-[-0.025em] text-[#0F172A] sm:text-5xl">
@@ -871,32 +873,11 @@ export function AiPolScienceClient({
                 </h1>
               </div>
 
+              {/* Paid packs button hidden for Free Hobby mode
               <div className="flex flex-col items-end gap-1">
-                <button
-                  type="button"
-                  onClick={() => setPricingOpen(true)}
-                  className="group/btn inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0F2A56] p-1 pl-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#163A75]"
-                >
-                  <span>
-                    {programmeEligiblePacks.length > 0
-                      ? `${programmeTotalRemaining} questions left`
-                      : "See Packs / Unlock"}
-                  </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0F2A56]">
-                    <AgencyArrow />
-                  </span>
-                </button>
-                {programmeActivePack && (
-                  <span className="font-mono text-[10px] text-slate-500">
-                    {programmeEligiblePacks.length > 1
-                      ? `${programmeEligiblePacks.length} active packs · Next Exp `
-                      : `${programmeActivePack.packName} · `}
-                    {programmeActivePack.expiresAt
-                      ? `${programmeEligiblePacks.length > 1 ? "" : "Exp "}${new Date(programmeActivePack.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
-                      : "Active"}
-                  </span>
-                )}
+                ...
               </div>
+              */}
             </header>
 
             <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -1190,7 +1171,7 @@ export function AiPolScienceClient({
                     </h2>
                     <p className="mt-1.5 max-w-sm text-xs text-slate-500">
                       Pick a topic and question on the left to unlock answer
-                      sheet upload and AI evaluation.
+                      sheet upload and Mains evaluation.
                     </p>
                   </div>
                 ) : (
@@ -1287,7 +1268,7 @@ export function AiPolScienceClient({
                       <span>
                         {evaluating
                           ? "Evaluating Answer..."
-                          : "Evaluate with AI PolScience"}
+                          : "Submit for Evaluation"}
                       </span>
                       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0F2A56]">
                         {evaluating ? (
@@ -1323,7 +1304,7 @@ export function AiPolScienceClient({
                           <p>{result.wordCount} words</p>
                           <p className="mt-0.5 uppercase">
                             {result.poweredBy === "gemini"
-                              ? "Gemini AI Examiner"
+                              ? "Shashank Tyagi Sir Framework"
                               : "PSIR Rubric Engine"}
                           </p>
                         </div>
@@ -1433,7 +1414,7 @@ export function AiPolScienceClient({
         )}
       </div>
 
-      {/* Pricing Packs Modal */}
+      {/* Pricing Packs Modal (disabled for Free Hobby mode)
       <ClassNotesPricingModal
         open={pricingOpen}
         onClose={() => setPricingOpen(false)}
@@ -1441,6 +1422,7 @@ export function AiPolScienceClient({
         activeUserPacks={allActivePacks}
         onPurchased={() => router.refresh()}
       />
+      */}
 
       {/* Docked Left-Edge Editorial Menu Tab */}
       <button
@@ -1510,8 +1492,8 @@ export function AiPolScienceClient({
                   }}
                   className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-[#0F2A56] px-3 py-2.5 text-left text-xs font-semibold text-white"
                 >
-                  <Sparkles className="h-4 w-4" />
-                  <span>AI PolScience Programmes</span>
+                  <PenLine className="h-4 w-4" />
+                  <span>Answer Evaluation Programmes</span>
                 </button>
                 <Link
                   href="/profile"

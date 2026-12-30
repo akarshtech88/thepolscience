@@ -5,6 +5,14 @@ import { getPayload } from "payload";
 import config from "@/payload.config";
 import { UserProfileClient } from "@/components/profile/UserProfileClient";
 import { getActiveUserPacks } from "@/lib/packs/getActiveUserPacks";
+import { buildPageMetadata } from "@/lib/seo";
+
+export const metadata = buildPageMetadata({
+  title: "Student Profile",
+  description: "Manage your THE POLSCIENCE student account and active packs.",
+  path: "/profile",
+  noIndex: true,
+});
 
 export default async function ProfilePage() {
   const headers = await getHeaders();

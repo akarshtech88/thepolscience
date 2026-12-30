@@ -287,7 +287,7 @@ export async function processSubmission(
             errorMessage:
               aiErr instanceof Error
                 ? aiErr.message
-                : "AI evaluation failed. Please try again.",
+                : "Evaluation failed. Please try again.",
           },
           overrideAccess: true,
         });
@@ -310,11 +310,12 @@ export async function processSubmission(
             overrideAccess: true,
           });
 
+    const paidPlansEnabled = process.env.ENABLE_PAID_PLANS === "true";
     const legacyProUnlimited =
       userObj?.plan === "pro" &&
       process.env.ENABLE_LEGACY_PRO_UNLIMITED === "true";
 
-    if (!legacyProUnlimited) {
+    if (paidPlansEnabled && !legacyProUnlimited) {
       const targetPackId =
         options?.userPackId ??
         (

@@ -11,9 +11,9 @@ import {
   Loader2,
   Mail,
   MessageSquare,
+  PenLine,
   Search,
   Send,
-  Sparkles,
 } from "lucide-react";
 import {
   Paragraph,
@@ -132,7 +132,10 @@ export function HelpSupportClient({
     <div className="min-h-screen pt-24 pb-20 text-ink">
       {/* Editorial Hero Header + Search */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-[32px] border border-white/85 bg-white/75 p-6 shadow-[0_24px_60px_rgba(15,23,42,0.07)] backdrop-blur-2xl sm:p-10">
+        <div
+          data-gsap="blur-reveal"
+          className="rounded-[32px] border border-white/85 bg-white/75 p-6 shadow-[0_24px_60px_rgba(15,23,42,0.07)] backdrop-blur-2xl sm:p-10"
+        >
           <div className="max-w-2xl">
             <SectionEyebrow tone="teal">
               PolScience · Student Desk
@@ -226,7 +229,10 @@ export function HelpSupportClient({
       </section>
 
       {/* Topic Sidebar + FAQ Accordions */}
-      <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8">
+      <section
+        data-gsap="reveal"
+        className="mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8"
+      >
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Sticky Topic Nav */}
           <aside className="lg:col-span-4">
@@ -328,14 +334,16 @@ export function HelpSupportClient({
       </section>
 
       {/* Still Need Help? Contact Cards + Real Ticket Form */}
-      <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6 lg:px-8">
+      <section
+        data-gsap="reveal"
+        className="mx-auto mt-14 max-w-6xl px-4 sm:px-6 lg:px-8"
+      >
         <SectionHeading as="h2" size="lg">
           Still need help?
         </SectionHeading>
         <Paragraph size="sm" className="mt-1.5 max-w-xl">
-          Write from the email you sign in with, tell us what you were doing
-          when the issue happened, and include your Razorpay order ID for
-          payment queries.
+          Write from the email you sign in with and tell us what you were doing
+          when the issue happened so we can help quickly.
         </Paragraph>
 
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -347,7 +355,7 @@ export function HelpSupportClient({
               Student queries
             </h3>
             <p className="mt-1 text-xs text-slate-600">
-              Plans and packs, evaluations, Class Notes, and account access.
+              Answer Evaluation, Study Desk PDFs, Current Tracker, and account access.
             </p>
             <a
               href={`mailto:${content.contactEmail}?subject=PolScience%20Student%20Query`}
@@ -360,21 +368,21 @@ export function HelpSupportClient({
 
           <div className="rounded-[24px] border border-white/85 bg-white/80 p-5 backdrop-blur-2xl">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
-              <Sparkles className="h-4 w-4" />
+              <PenLine className="h-4 w-4" />
             </span>
             <h3 className="mt-3 text-sm font-semibold text-ink">
-              AI Answer Evaluation
+              Mains Answer Evaluation
             </h3>
             <p className="mt-1 text-xs text-slate-600">
-              Check your remaining credits or request a human mentor review on
-              any scorecard.
+              Evaluated on Shashank Tyagi Sir&apos;s Mains framework, with mentor
+              review available on any scorecard.
             </p>
             <Link
-              href="/ai-polscience"
+              href="/answer-evaluation"
               className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span>Open AI PolScience →</span>
+              <span>Open Answer Evaluation →</span>
             </Link>
           </div>
 
@@ -478,7 +486,7 @@ export function HelpSupportClient({
               <span>{sending ? "Sending..." : "Send message"}</span>
             </button>
             <span className="text-xs text-slate-500">
-              For an order or payment, include the Razorpay order or payment ID.
+              We usually reply within 24 hours on working days.
             </span>
           </div>
         </form>

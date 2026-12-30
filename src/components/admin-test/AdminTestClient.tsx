@@ -71,11 +71,11 @@ export function AdminTestClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link
-            href="/ai-polscience"
+            href="/answer-evaluation"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2A56] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to AI PolScience</span>
+            <span>Back to Answer Evaluation</span>
           </Link>
           <h1 className="mt-2 font-heading text-2xl font-semibold">
             Dev Admin Test Console

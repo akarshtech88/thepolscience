@@ -58,7 +58,7 @@ export const homeBannerData = {
   headingLead: "Political Science,",
   headingHighlight: "from First Principles.",
   description:
-    "Curated PSIR optional notes, PYQ compilations, and structured UPSC mentorship from the desk of Shashank Tyagi.",
+    "Curated PSIR optional notes, PYQ compilations, and structured UPSC mentorship from the desk of Shashank Tyagi Sir.",
   primaryCtaLabel: "Explore Courses",
   primaryCtaHref: "#author-courses",
   secondaryCtaLabel: "Toppers' Stories",
@@ -170,7 +170,7 @@ export const homeAboutData = {
   portraitSrc: "/images/shashank-tyagi.png",
   portraitAlt: "Shashank Tyagi — Faculty, Polity and PSIR",
   roleLabel: "Polity & PSIR Faculty",
-  name: "Shashank Tyagi",
+  name: "Shashank Tyagi Sir",
   experienceValue: "11+ Years",
   experienceLabel: "UPSC Mentorship",
   eyebrow: "The Man Behind the Rigour",
@@ -178,7 +178,7 @@ export const homeAboutData = {
   headingHighlight: "beyond the textbook.",
   paragraphs: [
     "UPSC preparation is more than covering a syllabus. It asks you to connect ideas, form a perspective, and keep going when progress feels slow.",
-    "Shashank Tyagi has mentored students across online and offline batches for 11 years—bringing conceptual clarity to GS Paper 2 and PSIR Optional without reducing ideas to rote notes.",
+    "Shashank Tyagi Sir has mentored students across online and offline batches for 11 years—bringing conceptual clarity to GS Paper 2 and PSIR Optional without reducing ideas to rote notes.",
   ],
   credentials: [
     {
@@ -208,9 +208,9 @@ export const homeLearningResourcesData = {
       index: "01",
       unitLabel: "Paper 1 · Sec A",
       metaRight: "Notes & PYQs",
-      title: "PSIR Handwritten Notes",
+      title: "PSIR Short Notes",
       subtitle: "Political Theory",
-      cover: "/images/thumbnail/pdf_cover/paper_1sA.webp",
+      cover: "/images/thumbnail/pdf_cover/paper1_partA.webp",
       actions: [
         { label: "Notes", href: "/resources?track=psir&subtab=notes" },
         {
@@ -223,9 +223,9 @@ export const homeLearningResourcesData = {
       index: "02",
       unitLabel: "Paper 1 · Sec B",
       metaRight: "Notes & PYQs",
-      title: "PSIR Handwritten Notes",
+      title: "PSIR Short Notes",
       subtitle: "Indian Government & Politics",
-      cover: "/images/thumbnail/pdf_cover/paper1_sB.webp",
+      cover: "/images/thumbnail/pdf_cover/paper1_partB.webp",
       actions: [
         { label: "Notes", href: "/resources?track=psir&subtab=notes" },
         {
@@ -238,9 +238,9 @@ export const homeLearningResourcesData = {
       index: "03",
       unitLabel: "Paper 2 · Sec A",
       metaRight: "Notes & PYQs",
-      title: "PSIR Handwritten Notes",
+      title: "PSIR Short Notes",
       subtitle: "Comparative Politics & IR",
-      cover: "/images/thumbnail/pdf_cover/paper2_sA.webp",
+      cover: "/images/thumbnail/pdf_cover/paper2_partA.webp",
       actions: [
         { label: "Notes", href: "/resources?track=psir&subtab=notes" },
         {
@@ -253,9 +253,9 @@ export const homeLearningResourcesData = {
       index: "04",
       unitLabel: "Paper 2 · Sec B",
       metaRight: "Notes & PYQs",
-      title: "PSIR Handwritten Notes",
+      title: "PSIR Short Notes",
       subtitle: "India and the World",
-      cover: "/images/thumbnail/pdf_cover/paper2_sB.webp",
+      cover: "/images/thumbnail/pdf_cover/paper2_partB.webp",
       actions: [
         { label: "Notes", href: "/resources?track=psir&subtab=notes" },
         {

@@ -34,14 +34,14 @@ export function PolSciencePageLoader() {
             THE POLSCIENCE
           </p>
           <p className="mt-1.5 text-xs font-medium text-slate-600">
-            From the desk of Shashank Tyagi
+            From the desk of Shashank Tyagi Sir
           </p>
         </div>
 
         <div className="w-56 space-y-2">
           <div
             aria-hidden="true"
-            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/90"
+            className="h-0.5 w-full overflow-hidden rounded-full bg-slate-200/90"
           >
             <div
               style={{

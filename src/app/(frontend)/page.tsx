@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers as getHeaders } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,11 +11,42 @@ import { CountUp } from "@/components/home/CountUp";
 import { ToppersSection } from "@/components/home/ToppersSection";
 import { AboutSection } from "@/components/home/AboutSection";
 import { LearningResourcesSection } from "@/components/home/LearningResourcesSection";
+import { PracticeDeskSection } from "@/components/home/PracticeDeskSection";
 import { StudentMessagesSection } from "@/components/home/StudentMessagesSection";
 import { Footer } from "@/components/Footer";
 import { ScrollRevealContainer } from "@/components/ui/ScrollRevealContainer";
 import { homeStudentThumbnails } from "@/lib/home/homeData";
-import { getCachedHomePage } from "@/lib/server/publicCache";
+import {
+  getCachedGlobalSeo,
+  getCachedHomePage,
+} from "@/lib/server/publicCache";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  buildPageMetadata,
+  getSiteUrl,
+} from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [homeData, seo] = await Promise.all([
+    getCachedHomePage().catch(() => null),
+    getCachedGlobalSeo("home-page").catch(() => null),
+  ]);
+
+  return buildPageMetadata({
+    title: seo?.metaTitle || DEFAULT_TITLE,
+    description:
+      seo?.metaDescription ||
+      homeData?.hero?.description ||
+      DEFAULT_DESCRIPTION,
+    path: "/",
+    keywords: seo?.keywords,
+    ogImageUrl: seo?.ogImageUrl,
+    noIndex: seo?.noIndex,
+    isHome: true,
+  });
+}
 
 export default async function HomePage() {
   const headers = await getHeaders();
@@ -36,8 +68,40 @@ export default async function HomePage() {
       }
     : null;
 
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        name: SITE_NAME,
+        url: siteUrl,
+        description: DEFAULT_DESCRIPTION,
+        founder: {
+          "@type": "Person",
+          name: "Shashank Tyagi",
+          jobTitle: "UPSC PSIR & Polity Mentor",
+        },
+        contactPoint: {
+          "@type": "ContactPoint",
+          email: "support@thepolscience.com",
+          contactType: "customer support",
+        },
+      },
+      {
+        "@type": "WebSite",
+        name: SITE_NAME,
+        url: siteUrl,
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Navbar user={navUser} />
 
       <ScrollRevealContainer>
@@ -75,9 +139,9 @@ export default async function HomePage() {
                 className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base"
               >
                 {homeData.hero.description
-                  .split(/(Shashank Tyagi)/g)
+                  .split(/(Shashank Tyagi(?:\s+Sir)?)/g)
                   .map((part, idx) =>
-                    part === "Shashank Tyagi" ? (
+                    part.startsWith("Shashank Tyagi") ? (
                       <span key={idx} className="whitespace-nowrap">
                         {part}
                       </span>
@@ -246,6 +310,9 @@ export default async function HomePage() {
               ugcResources={homeData.resources.ugcResources}
               gs2Resources={homeData.resources.gs2Resources}
             />
+
+            {/* Practice & Daily Preparation Showcase */}
+            <PracticeDeskSection isAuthenticated={Boolean(user)} />
 
             {/* Student Messages to Shashank Sir */}
             <StudentMessagesSection

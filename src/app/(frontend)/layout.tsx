@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Source_Serif_4, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  getSiteUrl,
+} from "@/lib/seo";
 
 const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
@@ -22,9 +28,59 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "THE POLSCIENCE — From the Desk of Shashank Tyagi",
-  description:
-    "Structured Political Science & International Relations courses, curated PDF notes, and a citation-first syllabus research desk from the desk of Shashank Tyagi.",
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "THE POLSCIENCE",
+    "Shashank Tyagi",
+    "PSIR Optional",
+    "UPSC Political Science",
+    "GS Paper 2 Polity",
+    "UGC NET Political Science",
+    "UPSC Answer Evaluation",
+    "PSIR Notes",
+    "PSIR PYQs",
+    "International Relations UPSC",
+  ],
+  authors: [{ name: "Shashank Tyagi" }],
+  creator: "Shashank Tyagi",
+  publisher: SITE_NAME,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  icons: {
+    icon: "/images/shashank-avatar.png",
+    apple: "/images/shashank-avatar.png",
+  },
 };
 
 export default function RootLayout({
