@@ -26,7 +26,9 @@ const RSS_FEEDS = [
 ];
 
 const RECENT_WINDOW_MS = 48 * 60 * 60 * 1000;
-const CONCURRENCY = 2;
+const CONCURRENCY = 4;
+const MAX_NEW_ITEMS_PER_RUN = 12;
+const TIME_BUDGET_MS = 42_000;
 const MODEL_CHAIN = [
   process.env.GROQ_MODEL || "openai/gpt-oss-120b",
   "openai/gpt-oss-20b",
@@ -106,6 +108,7 @@ export interface CurrentTrackerSyncResult {
 }
 
 export async function runCurrentTrackerSync(): Promise<CurrentTrackerSyncResult> {
+  const startedAt = Date.now();
   if (!process.env.GROQ_API_KEY) {
     throw new Error("GROQ_API_KEY is not configured");
   }
@@ -163,16 +166,24 @@ export async function runCurrentTrackerSync(): Promise<CurrentTrackerSyncResult>
   const existingUrls = new Set(
     existingDocs.docs.map((doc) => doc.sourceUrl),
   );
-  const newItems = validItems.filter(
-    (item) => !existingUrls.has(item.sourceUrl),
-  );
+  const newItems = validItems
+    .filter((item) => !existingUrls.has(item.sourceUrl))
+    .sort(
+      (a, b) =>
+        new Date(b.publishedDate).getTime() -
+        new Date(a.publishedDate).getTime(),
+    )
+    .slice(0, MAX_NEW_ITEMS_PER_RUN);
 
   let created = 0;
-  const skippedExisting = validItems.length - newItems.length;
+  const skippedExisting = validItems.length - existingUrls.size;
   let skippedIrrelevant = 0;
   let failed = 0;
 
   for (let i = 0; i < newItems.length; i += CONCURRENCY) {
+    if (Date.now() - startedAt > TIME_BUDGET_MS) {
+      break;
+    }
     const chunk = newItems.slice(i, i + CONCURRENCY);
     await Promise.all(
       chunk.map(async (item) => {
