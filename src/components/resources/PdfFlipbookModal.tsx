@@ -173,6 +173,7 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [jumpInput, setJumpInput] = useState("");
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [bookSize, setBookSize] = useState({
     width: 460,
@@ -182,6 +183,23 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
 
   const modalRef = useRef<HTMLDivElement>(null);
   const flipBookRef = useRef<FlipBookHandle | null>(null);
+  const touchGestureRef = useRef<{
+    mode: "none" | "pinch" | "pan";
+    startDist: number;
+    startZoom: number;
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+  }>({
+    mode: "none",
+    startDist: 0,
+    startZoom: 1,
+    startX: 0,
+    startY: 0,
+    startPanX: 0,
+    startPanY: 0,
+  });
   const pageCacheRef = useRef<Map<number, string>>(new Map());
   const inFlightRef = useRef<Map<number, Promise<string>>>(new Map());
   const activePageRef = useRef(0);
@@ -257,6 +275,7 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
       activePageRef.current = 0;
       setBookReady(false);
       setZoom(1);
+      setPan({ x: 0, y: 0 });
       setError(null);
       return;
     }
@@ -275,6 +294,7 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
       setTotalPages(0);
       setCurrentPage(0);
       setZoom(1);
+      setPan({ x: 0, y: 0 });
 
       try {
         const pdfjsLib = await import("pdfjs-dist");
@@ -430,7 +450,61 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
       </div>
 
       {/* Full-Screen Book Stage */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden px-3 pb-3 sm:px-8">
+      <div
+        className="relative flex flex-1 items-center justify-center overflow-hidden px-3 pb-3 sm:px-8"
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            touchGestureRef.current = {
+              mode: "pinch",
+              startDist: Math.hypot(dx, dy),
+              startZoom: zoom,
+              startX: 0,
+              startY: 0,
+              startPanX: pan.x,
+              startPanY: pan.y,
+            };
+          } else if (e.touches.length === 1 && zoom > 1) {
+            touchGestureRef.current = {
+              mode: "pan",
+              startDist: 0,
+              startZoom: zoom,
+              startX: e.touches[0].clientX,
+              startY: e.touches[0].clientY,
+              startPanX: pan.x,
+              startPanY: pan.y,
+            };
+          }
+        }}
+        onTouchMove={(e) => {
+          const g = touchGestureRef.current;
+          if (g.mode === "pinch" && e.touches.length === 2 && g.startDist > 0) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const nextZoom = Math.min(
+              2.5,
+              Math.max(1, +(g.startZoom * (Math.hypot(dx, dy) / g.startDist)).toFixed(2)),
+            );
+            setZoom(nextZoom);
+            if (nextZoom <= 1) setPan({ x: 0, y: 0 });
+          } else if (g.mode === "pan" && e.touches.length === 1 && zoom > 1) {
+            const nextX = g.startPanX + (e.touches[0].clientX - g.startX);
+            const nextY = g.startPanY + (e.touches[0].clientY - g.startY);
+            const maxX = Math.round((bookSize.width * (zoom - 1)) / 2 + 40);
+            const maxY = Math.round((bookSize.height * (zoom - 1)) / 2 + 40);
+            setPan({
+              x: Math.max(-maxX, Math.min(maxX, nextX)),
+              y: Math.max(-maxY, Math.min(maxY, nextY)),
+            });
+          }
+        }}
+        onTouchEnd={(e) => {
+          if (e.touches.length === 0) {
+            touchGestureRef.current.mode = "none";
+          }
+        }}
+      >
         {error && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
             <p className="text-sm text-slate-700">{error}</p>
@@ -462,8 +536,13 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             </button>
 
             <div
-              style={{ transform: `scale(${zoom})` }}
-              className="transition-transform duration-200 ease-out"
+              style={{
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              }}
+              className={[
+                "transition-transform duration-150 ease-out",
+                zoom > 1 ? "pointer-events-none touch-none" : "",
+              ].join(" ")}
             >
               <div
                 className={[
@@ -529,9 +608,13 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
 
             <button
               type="button"
-              onClick={() =>
-                setZoom((z) => Math.max(0.75, +(z - 0.15).toFixed(2)))
-              }
+              onClick={() => {
+                setZoom((z) => {
+                  const next = Math.max(0.75, +(z - 0.2).toFixed(2));
+                  if (next <= 1) setPan({ x: 0, y: 0 });
+                  return next;
+                });
+              }}
               aria-label="Zoom out"
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0F2A56]"
             >
@@ -539,7 +622,10 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             </button>
             <button
               type="button"
-              onClick={() => setZoom(1)}
+              onClick={() => {
+                setZoom(1);
+                setPan({ x: 0, y: 0 });
+              }}
               className="cursor-pointer rounded-full px-2 font-mono text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
             >
               {Math.round(zoom * 100)}%
@@ -547,7 +633,7 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             <button
               type="button"
               onClick={() =>
-                setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2)))
+                setZoom((z) => Math.min(2.5, +(z + 0.2).toFixed(2)))
               }
               aria-label="Zoom in"
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0F2A56]"

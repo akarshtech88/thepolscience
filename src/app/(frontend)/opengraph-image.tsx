@@ -3,6 +3,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { getCachedHomePage } from "@/lib/server/publicCache";
 
+export const revalidate = 3600;
 export const alt = "THE POLSCIENCE — From the Desk of Shashank Tyagi";
 export const size = {
   width: 1200,

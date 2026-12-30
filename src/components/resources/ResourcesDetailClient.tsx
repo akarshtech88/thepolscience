@@ -333,13 +333,22 @@ export function ResourcesDetailClient({
 
           {/* Right: Impressive SaaS Bar (AI PolScience + Current Tracker + User Profile Icon) */}
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/answer-evaluation"
-              className="hidden items-center gap-1.5 rounded-full border border-[#0F2A56]/15 bg-gradient-to-r from-[#EFF6FF] to-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2A56] shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#0F2A56]/35 sm:inline-flex"
-            >
-              <PenLine className="h-3.5 w-3.5 text-[#0F2A56]" />
-              <span>Answer Evaluation</span>
-            </Link>
+            <div className="relative isolate hidden rounded-full sm:block">
+              <div
+                aria-hidden="true"
+                className="animate-glow-tr-bl pointer-events-none absolute -inset-0.5 z-0 rounded-full opacity-80 blur-[5px]"
+              />
+              <Link
+                href="/answer-evaluation"
+                className="group/btn relative z-10 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 py-1 pr-1 pl-3 text-[12.5px] font-semibold whitespace-nowrap text-[#0F2A56] shadow-2xs transition-colors duration-200 hover:border-[#0F2A56]/30 hover:bg-white"
+              >
+                <PenLine className="h-3.5 w-3.5 shrink-0 text-[#0F2A56]" />
+                <span>Answer Evaluation</span>
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                  <AgencyArrow className="h-2.5 w-2.5" />
+                </span>
+              </Link>
+            </div>
 
             <Link
               href="/current-tracker"
@@ -361,22 +370,24 @@ export function ResourcesDetailClient({
               >
                 <Link
                   href="/profile"
-                  className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 p-1 pr-3 shadow-xs transition-all hover:border-[#0F2A56]/30 hover:bg-white"
+                  className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 p-1 shadow-xs transition-all hover:border-[#0F2A56]/30 hover:bg-white md:pr-3"
                 >
-                  <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
-                    {user.avatarUrl && !imgError ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={user.avatarUrl}
-                        alt={displayName}
-                        referrerPolicy="no-referrer"
-                        onError={() => setImgError(true)}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      initial
-                    )}
-                    <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full border border-white bg-emerald-500" />
+                  <span className="relative h-7 w-7 shrink-0">
+                    <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
+                      {user.avatarUrl && !imgError ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={user.avatarUrl}
+                          alt={displayName}
+                          referrerPolicy="no-referrer"
+                          onError={() => setImgError(true)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        initial
+                      )}
+                    </span>
+                    <span className="absolute -right-0.5 -bottom-0.5 z-10 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
                   </span>
                   <span className="hidden max-w-[110px] truncate text-xs font-semibold text-[#0F2A56] md:inline">
                     {displayName}

@@ -5,6 +5,9 @@ export async function GET(req: NextRequest) {
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
   if (!clientId || !clientSecret) {
+    if (req.nextUrl.searchParams.get("redirect") === "1") {
+      return NextResponse.redirect(new URL("/?auth=error", req.nextUrl.origin));
+    }
     return NextResponse.json({ configured: false }, { status: 200 });
   }
 
@@ -24,6 +27,10 @@ export async function GET(req: NextRequest) {
     googleAuthUrl.searchParams.set("prompt", "select_account");
   }
   googleAuthUrl.searchParams.set("state", encodeURIComponent(nextPath));
+
+  if (req.nextUrl.searchParams.get("redirect") === "1") {
+    return NextResponse.redirect(googleAuthUrl.toString());
+  }
 
   return NextResponse.json({
     configured: true,

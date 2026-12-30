@@ -626,22 +626,24 @@ export function AiPolScienceClient({
             >
               <Link
                 href="/profile"
-                className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 p-1 pr-3 shadow-xs transition-all hover:border-[#0F2A56]/30 hover:bg-white"
+                className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 p-1 shadow-xs transition-all hover:border-[#0F2A56]/30 hover:bg-white md:pr-3"
               >
-                <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
-                  {user.avatarUrl && !imgError ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={user.avatarUrl}
-                      alt={displayName}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgError(true)}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    initial
-                  )}
-                  <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full border border-white bg-emerald-500" />
+                <span className="relative h-7 w-7 shrink-0">
+                  <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
+                    {user.avatarUrl && !imgError ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={user.avatarUrl}
+                        alt={displayName}
+                        referrerPolicy="no-referrer"
+                        onError={() => setImgError(true)}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      initial
+                    )}
+                  </span>
+                  <span className="absolute -right-0.5 -bottom-0.5 z-10 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
                 </span>
                 <span className="hidden max-w-[110px] truncate text-xs font-semibold text-[#0F2A56] md:inline">
                   {displayName}

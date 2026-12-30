@@ -153,20 +153,22 @@ export function UserProfileClient({
         >
           <div className="flex flex-col items-start justify-between gap-5 border-b border-slate-200/75 pb-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
-              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-2xl font-bold text-white shadow-md">
-                {user.avatarUrl && !imgError ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.avatarUrl}
-                    alt={displayName}
-                    referrerPolicy="no-referrer"
-                    onError={() => setImgError(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  initial
-                )}
-                <span className="absolute right-0.5 bottom-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500" />
+              <div className="relative h-16 w-16 shrink-0">
+                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-2xl font-bold text-white shadow-md">
+                  {user.avatarUrl && !imgError ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.avatarUrl}
+                      alt={displayName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgError(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initial
+                  )}
+                </div>
+                <span className="absolute right-0 bottom-0 z-10 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500" />
               </div>
 
               <div>

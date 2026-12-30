@@ -337,27 +337,13 @@ export function Navbar({ user, userEmail }: NavbarProps) {
     setAuthModalOpen(true);
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = () => {
     setGoogleNotice(null);
-    try {
-      setGoogleLoading(true);
-      const next = pendingNext || "/resources";
-      const res = await fetch(
-        `/api/auth/google?next=${encodeURIComponent(next)}`,
-      );
-      const data = await res.json();
-      if (data?.configured && data?.url) {
-        window.location.href = data.url;
-        return;
-      }
-      setGoogleNotice(
-        "Google OAuth credentials (GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET) are not configured in .env yet.",
-      );
-    } catch {
-      setGoogleNotice("Unable to connect to Google Sign-In right now.");
-    } finally {
-      setGoogleLoading(false);
-    }
+    setGoogleLoading(true);
+    const next = pendingNext || "/resources";
+    window.location.assign(
+      `/api/auth/google?next=${encodeURIComponent(next)}&redirect=1`,
+    );
   };
 
   const handleLogout = async () => {
@@ -516,22 +502,24 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                     type="button"
                     onClick={() => setProfileOpen((p) => !p)}
                     aria-label="User profile"
-                    className="flex cursor-pointer items-center gap-2 rounded-full border border-white/80 bg-white/75 p-1 pr-3 shadow-xs backdrop-blur-md transition-all hover:bg-white"
+                    className="flex cursor-pointer items-center gap-2 rounded-full border border-white/80 bg-white/75 p-1 shadow-xs backdrop-blur-md transition-all hover:bg-white sm:pr-3"
                   >
-                    <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
-                      {activeUser.avatarUrl && !imgError ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={activeUser.avatarUrl}
-                          alt={displayName}
-                          referrerPolicy="no-referrer"
-                          onError={() => setImgError(true)}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        initial
-                      )}
-                      <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full border border-white bg-emerald-500" />
+                    <span className="relative h-7 w-7 shrink-0">
+                      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#0F2A56] text-xs font-bold text-white">
+                        {activeUser.avatarUrl && !imgError ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={activeUser.avatarUrl}
+                            alt={displayName}
+                            referrerPolicy="no-referrer"
+                            onError={() => setImgError(true)}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          initial
+                        )}
+                      </span>
+                      <span className="absolute -right-0.5 -bottom-0.5 z-10 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
                     </span>
                     <span className="hidden max-w-[100px] truncate text-xs font-semibold text-[#0F2A56] sm:inline">
                       {displayName}

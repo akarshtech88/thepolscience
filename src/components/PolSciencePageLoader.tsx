@@ -34,7 +34,7 @@ export function PolSciencePageLoader() {
             THE POLSCIENCE
           </p>
           <p className="mt-1.5 text-xs font-medium text-slate-600">
-            From the desk of Shashank Tyagi Sir
+            From the desk of Shashank Tyagi
           </p>
         </div>
 
