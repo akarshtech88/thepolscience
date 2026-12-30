@@ -23,6 +23,7 @@ export interface NavbarUser {
   avatarUrl?: string | null;
   role?: string | null;
   plan?: string | null;
+  phone?: string | null;
   authProvider?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -729,6 +730,30 @@ export function Navbar({ user, userEmail }: NavbarProps) {
             <div className="flex-1 overflow-y-auto px-4 py-5">
               <div className="mx-auto flex max-w-lg flex-col gap-3">
                 {resourceNavTabs.map((tab) => {
+                  const viewAllHref = `/resources?track=${tab.key}&subtab=notes`;
+                  return (
+                    <Link
+                      key={tab.key}
+                      href={viewAllHref}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-left shadow-2xs transition-colors hover:border-[#0F2A56]/30 hover:bg-white"
+                    >
+                      <div>
+                        <span className="block font-mono text-[9.5px] font-bold tracking-[0.12em] text-[#0F2A56]/70 uppercase">
+                          {tab.eyebrow}
+                        </span>
+                        <span className="mt-0.5 block font-heading text-base font-semibold text-[#0F172A]">
+                          {tab.label}
+                        </span>
+                      </div>
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[#0F2A56]">
+                        <AgencyArrow className="h-3 w-3" />
+                      </span>
+                    </Link>
+                  );
+                })}
+                {/* Mobile dropdown accordions commented out
+                {resourceNavTabs.map((tab) => {
                   const isExpanded = mobileExpandedTab === tab.key;
                   const viewAllHref = `/resources?track=${tab.key}&subtab=notes`;
                   return (
@@ -851,6 +876,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
                     </div>
                   );
                 })}
+                */}
 
                 <Link
                   href="/courses"
