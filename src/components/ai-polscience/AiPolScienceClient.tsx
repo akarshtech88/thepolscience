@@ -125,13 +125,33 @@ export function AiPolScienceClient({
   const searchParams = useSearchParams();
   const programParam = searchParams.get("program");
 
-  const initialView: ProgramView =
-    user &&
-    (programParam === "daily-answer-writing" ||
-      programParam === "complete-coverage" ||
-      programParam === "gs-daily")
+  const initialHasPhone = Boolean(
+    user?.phone && user.phone.replace(/\D/g, "").length === 10,
+  );
+  const requestedProgram: ProgramView | null =
+    programParam === "daily-answer-writing" ||
+    programParam === "complete-coverage" ||
+    programParam === "gs-daily"
       ? programParam
-      : "hub";
+      : null;
+
+  const initialView: ProgramView =
+    user && initialHasPhone && requestedProgram ? requestedProgram : "hub";
+
+  const [hasPhone, setHasPhone] = useState(initialHasPhone);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [phoneSaving, setPhoneSaving] = useState(false);
+  const [pendingProgram, setPendingProgram] = useState<ProgramView | null>(
+    user && !initialHasPhone && requestedProgram ? requestedProgram : null,
+  );
+
+  useEffect(() => {
+    if (user && !hasPhone && requestedProgram) {
+      setPhoneModalOpen(true);
+    }
+  }, [user, hasPhone, requestedProgram]);
 
   const [view, setView] = useState<ProgramView>(initialView);
   const programmeSchedules = dailySchedules.filter((s) =>
@@ -282,9 +302,15 @@ export function AiPolScienceClient({
     );
   };
 
-  const navigateProgram = (nextView: ProgramView) => {
+  const navigateProgram = (nextView: ProgramView, skipPhoneCheck = false) => {
     if (!user && nextView !== "hub") {
       openAuthModal(`/answer-evaluation?program=${nextView}`);
+      return;
+    }
+    if (user && !hasPhone && !skipPhoneCheck && nextView !== "hub") {
+      setPendingProgram(nextView);
+      setPhoneError(null);
+      setPhoneModalOpen(true);
       return;
     }
     stopPolling();
@@ -1582,6 +1608,161 @@ export function AiPolScienceClient({
       )}
 
       {!user && <GoogleAuthModal />}
+
+      {user && phoneModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="eval-phone-modal-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          onClick={() => setPhoneModalOpen(false)}
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+            }}
+            className="fixed inset-0 bg-white/10"
+          />
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-[28px] border border-white/80 bg-white/85 p-6 shadow-[0_28px_80px_rgba(15,23,42,0.2)] backdrop-blur-2xl sm:p-7"
+          >
+            <button
+              type="button"
+              onClick={() => setPhoneModalOpen(false)}
+              aria-label="Close phone number dialog"
+              className="absolute top-5 right-5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/80 text-slate-500 transition-colors hover:bg-white hover:text-[#0F172A]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-white bg-[#EFF6FF] shadow-xs">
+                <Image
+                  src="/images/shashank-avatar.png"
+                  alt="Shashank Tyagi"
+                  fill
+                  sizes="88px"
+                  unoptimized
+                  className="object-cover object-center"
+                />
+              </div>
+              <div className="mt-2.5 flex flex-col items-center leading-none">
+                <span className="text-[13px] font-bold tracking-[0.09em] text-[#0F2A56] uppercase">
+                  THE POLSCIENCE
+                </span>
+                <span className="mt-1 text-[10.5px] font-medium whitespace-nowrap tracking-tight text-slate-600">
+                  From the desk of Shashank Tyagi
+                </span>
+              </div>
+
+              <h2
+                id="eval-phone-modal-title"
+                className="mt-5 font-heading text-xl font-semibold tracking-[-0.02em] text-[#0F172A]"
+              >
+                Enter your Phone Number
+              </h2>
+              <p className="mt-1.5 max-w-[290px] text-xs leading-relaxed text-slate-600">
+                One-time step before starting Answer Evaluation.
+              </p>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const digits = phoneInput.replace(/\D/g, "");
+                if (digits.length !== 10) {
+                  setPhoneError("Please enter a valid 10-digit phone number.");
+                  return;
+                }
+                setPhoneError(null);
+                setPhoneSaving(true);
+                try {
+                  const res = await fetch("/api/auth/phone", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ phone: digits }),
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    setPhoneError(
+                      data?.error || "Unable to save phone number.",
+                    );
+                    setPhoneSaving(false);
+                    return;
+                  }
+                  setHasPhone(true);
+                  setPhoneModalOpen(false);
+                  setPhoneSaving(false);
+                  const target = pendingProgram;
+                  setPendingProgram(null);
+                  if (target) {
+                    navigateProgram(target, true);
+                  }
+                } catch {
+                  setPhoneError("Network error. Please try again.");
+                  setPhoneSaving(false);
+                }
+              }}
+              className="mt-5"
+            >
+              <div className="mb-4 text-left">
+                <label
+                  htmlFor="eval-phone-input"
+                  className="flex items-center justify-between text-[11.5px] font-medium text-slate-700"
+                >
+                  <span>Phone Number</span>
+                  <span className="text-[10.5px] font-medium text-[#0F2A56]">
+                    Required
+                  </span>
+                </label>
+                <input
+                  id="eval-phone-input"
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]{10}"
+                  maxLength={10}
+                  autoComplete="tel-national"
+                  required
+                  value={phoneInput}
+                  onChange={(e) => {
+                    const onlyDigits = e.target.value
+                      .replace(/\D/g, "")
+                      .slice(0, 10);
+                    setPhoneInput(onlyDigits);
+                    if (phoneError) setPhoneError(null);
+                  }}
+                  placeholder="Enter 10-digit mobile number"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 shadow-2xs transition-colors focus:border-[#0F2A56] focus:outline-none"
+                />
+                {phoneError && (
+                  <p className="mt-1.5 text-[11px] font-medium text-rose-600">
+                    {phoneError}
+                  </p>
+                )}
+                <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">
+                  Used only for your benefit — receive your evaluated answer
+                  copies and direct mentor guidance.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                disabled={phoneSaving}
+                className="group/btn flex w-full cursor-pointer items-center justify-between rounded-2xl bg-[#0F2A56] px-4 py-3.5 text-sm font-semibold text-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#163A75] disabled:opacity-60"
+              >
+                <span>{phoneSaving ? "Saving..." : "Save & Continue"}</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0F2A56]">
+                  <AgencyArrow />
+                </span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

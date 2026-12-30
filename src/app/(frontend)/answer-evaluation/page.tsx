@@ -51,6 +51,7 @@ export default async function AnswerEvaluationPage() {
         avatarUrl: user.avatarUrl ?? null,
         role: user.role ?? null,
         plan: user.plan ?? null,
+        phone: user.phone ?? null,
         authProvider: user.authProvider ?? null,
         createdAt: user.createdAt ?? null,
         updatedAt: user.updatedAt ?? null,
