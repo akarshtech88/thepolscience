@@ -184,7 +184,7 @@ export function Footer() {
             Shashank Tyagi.
           </p>
           <p className="font-mono text-[10.5px] tracking-wider text-slate-600 uppercase">
-            11 Years · UPSC CSE &amp; UGC NET
+            UPSC CSE &amp; UGC NET
           </p>
         </div>
       </div>

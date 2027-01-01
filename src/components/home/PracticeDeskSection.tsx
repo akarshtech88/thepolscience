@@ -81,10 +81,14 @@ export function PracticeDeskSection({
       </div>
 
       {/* Pinterest-style Editorial Pin Grid (Answer Evaluation centered with infinite glow) */}
-      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div
+        data-gsap="stagger"
+        className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3"
+      >
         {/* Pin 1 (Left): Follow Current Tracker */}
         <Link
           href="/current-tracker"
+          data-gsap-item
           className="group/btn flex flex-col overflow-hidden rounded-[26px] border border-slate-200/85 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.045)] transition-all duration-200 hover:border-[#0F2A56]/35 hover:shadow-[0_20px_44px_rgba(15,42,86,0.1)]"
         >
           {/* Visual Preview: Newspaper Editorial Brief Card */}
@@ -155,7 +159,7 @@ export function PracticeDeskSection({
         </Link>
 
         {/* Pin 2 (Center): Get My Answer Checked — Outer Glow Only (Top-Right to Bottom-Left) */}
-        <div className="relative isolate rounded-[26px]">
+        <div data-gsap-item className="relative isolate rounded-[26px]">
           {/* Soft Outer Blurred Glow Halo moving Top-Right -> Bottom-Left continuously */}
           <div
             aria-hidden="true"
@@ -233,6 +237,7 @@ export function PracticeDeskSection({
         {/* Pin 3 (Right): Study Desk PYQs & Quote Flashcards */}
         <Link
           href="/resources?track=psir&subtab=pyqs"
+          data-gsap-item
           onClick={(e) =>
             handleProtectedClick(e, "/resources?track=psir&subtab=pyqs")
           }

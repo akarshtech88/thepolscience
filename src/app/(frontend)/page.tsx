@@ -15,7 +15,10 @@ import { PracticeDeskSection } from "@/components/home/PracticeDeskSection";
 import { StudentMessagesSection } from "@/components/home/StudentMessagesSection";
 import { Footer } from "@/components/Footer";
 import { ScrollRevealContainer } from "@/components/ui/ScrollRevealContainer";
-import { homeStudentThumbnails } from "@/lib/home/homeData";
+import {
+  homeStudentMessagesData,
+  homeStudentThumbnails,
+} from "@/lib/home/homeData";
 import {
   getCachedGlobalSeo,
   getCachedHomePage,
@@ -313,6 +316,7 @@ export default async function HomePage() {
             <StudentMessagesSection
               heading={homeData.messages.heading}
               messages={homeData.messages.items}
+              messageImages={homeStudentMessagesData.imageUrls}
             />
 
             <Footer />

@@ -453,6 +453,33 @@ export const homeLearningResourcesData = {
 
 export const homeStudentMessagesData = {
   heading: "Student Messages Sent to Shashank Sir",
+  imageUrls: [
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.32 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.32 PM (1).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.32 PM (2).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.32 PM (3).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.33 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.33 PM (1).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.34 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.34 PM (1).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.34 PM (2).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.34 PM (3).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.54.35 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.20 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.20 PM (1).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.20 PM (2).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.21 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.21 PM (1).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.21 PM (2).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.21 PM (3).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.22 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.22 PM (1).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.22 PM (2).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.22 PM (3).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.23 PM.jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.23 PM (1).jpeg",
+    "/images/student_message/WhatsApp Image 2026-12-31 at 7.59.23 PM (2).jpeg",
+  ],
   messages: [
     {
       id: 1,
