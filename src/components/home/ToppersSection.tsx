@@ -96,12 +96,14 @@ export function ToppersSection({
   eyebrow,
   heading,
   description,
-  stories: rawStories,
+  stories: baseStories,
 }: ToppersSectionProps) {
-  const stories = [...rawStories].reverse();
+  const stories: StoryItem[] = [
+    ...baseStories,
+    ...baseStories.map((item) => ({ ...item, id: `${item.id}-dup` })),
+  ];
   const storyTrackRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
-  const autoDirRef = useRef<1 | -1>(1);
   const stepRemainingRef = useRef(0);
   const dragStateRef = useRef<{
     isDragging: boolean;
@@ -111,8 +113,10 @@ export function ToppersSection({
   }>({ isDragging: false, startX: 0, startOffset: 0, moved: false });
   const [isPaused, setIsPaused] = useState(false);
   const [activeStory, setActiveStory] = useState<StoryItem | null>(null);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
 
   useEffect(() => {
+    setIframeLoaded(false);
     if (!activeStory) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -126,35 +130,42 @@ export function ToppersSection({
     };
   }, [activeStory]);
 
-  const getMaxScroll = useCallback(() => {
+  const getHalfTrackWidth = useCallback(() => {
     const track = storyTrackRef.current;
-    if (!track || !track.parentElement) return 0;
-    return Math.max(0, track.scrollWidth - track.parentElement.clientWidth);
+    if (!track) return 0;
+    return track.scrollWidth / 2;
   }, []);
 
   const applyTransform = useCallback(
     (rawOffset: number) => {
       const track = storyTrackRef.current;
       if (!track) return;
-      const maxScroll = getMaxScroll();
-      if (maxScroll <= 0) return;
-      let clamped = rawOffset;
-      if (clamped >= maxScroll) {
-        clamped = maxScroll;
-        autoDirRef.current = -1;
-      } else if (clamped <= 0) {
-        clamped = 0;
-        autoDirRef.current = 1;
-      }
-      offsetRef.current = clamped;
-      track.style.transform = `translate3d(-${clamped.toFixed(2)}px, 0, 0)`;
+      const half = getHalfTrackWidth();
+      if (half <= 0) return;
+      let normalized = rawOffset % half;
+      if (normalized < 0) normalized += half;
+      offsetRef.current = normalized;
+      track.style.transform = `translate3d(-${normalized.toFixed(2)}px, 0, 0)`;
     },
-    [getMaxScroll],
+    [getHalfTrackWidth],
   );
 
   const handleSlide = useCallback(
     (direction: "prev" | "next") => {
-      const step = window.innerWidth < 640 ? 320 : 345;
+      const track = storyTrackRef.current;
+      if (typeof window !== "undefined" && window.innerWidth < 640 && track?.parentElement) {
+        const containerWidth = track.parentElement.clientWidth;
+        const cardWidth = 300;
+        const stride = 320;
+        const plannedOffset = offsetRef.current + stepRemainingRef.current;
+        const currentCenter = plannedOffset + containerWidth / 2;
+        const currentIndex = Math.round((currentCenter - cardWidth / 2) / stride);
+        const targetIndex = direction === "next" ? currentIndex + 1 : currentIndex - 1;
+        const targetOffset = targetIndex * stride + cardWidth / 2 - containerWidth / 2;
+        stepRemainingRef.current += targetOffset - plannedOffset;
+        return;
+      }
+      const step = 345;
       stepRemainingRef.current += direction === "next" ? step : -step;
     },
     [],
@@ -184,9 +195,7 @@ export function ToppersSection({
       } else {
         stepRemainingRef.current = 0;
         if (!isPaused && !activeStory && !dragStateRef.current.isDragging) {
-          applyTransform(
-            offsetRef.current + autoDirRef.current * speedPxPerSec * dt,
-          );
+          applyTransform(offsetRef.current + speedPxPerSec * dt);
         }
       }
 
@@ -249,7 +258,7 @@ export function ToppersSection({
         </div>
 
         <div
-          className="overflow-hidden py-2 select-none"
+          className="overflow-hidden py-2 select-none touch-pan-y"
           onPointerDown={(e) => {
             stepRemainingRef.current = 0;
             dragStateRef.current = {
@@ -330,12 +339,12 @@ export function ToppersSection({
         </div>
 
         {/* Bottom-Right Slider Controls (Mobile & Desktop) */}
-        <div className="mt-4 flex items-center justify-end gap-2">
+        <div className="mt-4 flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={() => handleSlide("prev")}
             aria-label="Previous stories"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/85 bg-white/70 text-[#0F2A56] shadow-[0_6px_18px_rgba(15,23,42,0.12)] backdrop-blur-md transition-all hover:bg-white/90 hover:shadow-[0_8px_22px_rgba(15,42,86,0.18)] active:scale-95 active:border-[#0F2A56] active:bg-[#0F2A56] active:text-white"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -343,7 +352,7 @@ export function ToppersSection({
             type="button"
             onClick={() => handleSlide("next")}
             aria-label="Next stories"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F2A56] shadow-2xs transition-all hover:bg-slate-50"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/85 bg-white/70 text-[#0F2A56] shadow-[0_6px_18px_rgba(15,23,42,0.12)] backdrop-blur-md transition-all hover:bg-white/90 hover:shadow-[0_8px_22px_rgba(15,42,86,0.18)] active:scale-95 active:border-[#0F2A56] active:bg-[#0F2A56] active:text-white"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -451,6 +460,7 @@ export function ToppersSection({
                         <div className="h-[440px] max-h-[78vh] w-full overflow-hidden rounded-2xl bg-black shadow-xs sm:h-[495px]">
                           <video
                             src={media.embedUrl}
+                            poster={activeStory.thumbnail}
                             controls
                             autoPlay
                             playsInline
@@ -466,10 +476,28 @@ export function ToppersSection({
                             width="100%"
                             height="100%"
                             scrolling="no"
+                            onLoad={() => setIframeLoaded(true)}
                             allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"
                             allowFullScreen
                             className="absolute inset-0 h-full w-full border-0"
                           />
+                          <div
+                            className={[
+                              "pointer-events-none absolute inset-0 z-10 overflow-hidden bg-slate-100 transition-opacity duration-300",
+                              iframeLoaded ? "opacity-0" : "opacity-100",
+                            ].join(" ")}
+                          >
+                            <Image
+                              src={activeStory.thumbnail}
+                              alt={activeStory.title}
+                              fill
+                              sizes="420px"
+                              className="object-cover object-top"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center bg-slate-900/20">
+                              <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                            </div>
+                          </div>
                         </div>
                       ) : isYoutubeShort ? (
                         <div className="relative aspect-[9/16] h-[68vh] max-h-[580px] w-full max-w-[340px] overflow-hidden rounded-2xl bg-black shadow-xs">
@@ -478,10 +506,28 @@ export function ToppersSection({
                             title={activeStory.title}
                             width="100%"
                             height="100%"
+                            onLoad={() => setIframeLoaded(true)}
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
                             className="absolute inset-0 h-full w-full border-0"
                           />
+                          <div
+                            className={[
+                              "pointer-events-none absolute inset-0 z-10 overflow-hidden bg-black transition-opacity duration-300",
+                              iframeLoaded ? "opacity-0" : "opacity-100",
+                            ].join(" ")}
+                          >
+                            <Image
+                              src={activeStory.thumbnail}
+                              alt={activeStory.title}
+                              fill
+                              sizes="340px"
+                              className="object-cover object-top"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center bg-slate-900/25">
+                              <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                            </div>
+                          </div>
                         </div>
                       ) : (
                         <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-xs">
@@ -490,10 +536,28 @@ export function ToppersSection({
                             title={activeStory.title}
                             width="100%"
                             height="100%"
+                            onLoad={() => setIframeLoaded(true)}
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
                             className="absolute inset-0 h-full w-full border-0"
                           />
+                          <div
+                            className={[
+                              "pointer-events-none absolute inset-0 z-10 overflow-hidden bg-black transition-opacity duration-300",
+                              iframeLoaded ? "opacity-0" : "opacity-100",
+                            ].join(" ")}
+                          >
+                            <Image
+                              src={activeStory.thumbnail}
+                              alt={activeStory.title}
+                              fill
+                              sizes="768px"
+                              className="object-cover object-top"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center bg-slate-900/25">
+                              <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>

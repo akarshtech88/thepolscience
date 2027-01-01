@@ -46,6 +46,11 @@ export function LearningResourcesSection({
 
   const handleProtectedClick = (e: React.MouseEvent, href: string) => {
     if (isAuthenticated) return;
+    const isGatedPracticeTab =
+      href.includes("subtab=pyqs") ||
+      href.includes("subtab=flashcards") ||
+      href.includes("subtab=mcqs");
+    if (!isGatedPracticeTab) return;
     e.preventDefault();
     window.dispatchEvent(
       new CustomEvent("polscience:open-auth", { detail: { next: href } }),
@@ -378,13 +383,6 @@ export function LearningResourcesSection({
                   key={kit.index}
                   data-lr-card
                   href={kit.actions[0]?.href ?? "/resources?track=psir&subtab=notes"}
-                  onClick={(e) =>
-                    handleProtectedClick(
-                      e,
-                      kit.actions[0]?.href ??
-                        "/resources?track=psir&subtab=notes",
-                    )
-                  }
                   className="group/btn relative flex flex-col justify-end pt-20 transition-transform duration-300 hover:-translate-y-1 md:mt-8  mt-0"
                 >
                   {/* Book Cover Lifted Upward + Continuous GSAP Bounce (No Upper White Box) */}

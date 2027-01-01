@@ -387,15 +387,15 @@ export function Navbar({ user, userEmail }: NavbarProps) {
     <>
       <header
         onMouseLeave={() => setOpenDropdown(null)}
-        className="fixed top-0 right-0 left-0 z-50 w-full px-3 pt-3 pb-2 transition-all duration-500 sm:px-4"
+        className="fixed top-0 right-0 left-0 z-50 w-full px-3 pt-3 pb-2 transition-all duration-500 sm:px-6 lg:px-8"
       >
-        <div className="relative mx-auto max-w-6xl">
+        <div className="relative w-full">
           <div
             className={[
-              "mx-auto flex items-center justify-between gap-1.5 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-[max-width,padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[max-width] sm:gap-2",
+              "mx-auto flex w-full items-center justify-between gap-2 border border-white/75 bg-white/45 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/45 transition-[padding,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:gap-4",
               isScrolled
-                ? "max-w-[min(100%,1260px)] rounded-full px-2.5 py-1.5 shadow-[0_14px_42px_rgba(15,23,42,0.12)] sm:px-3.5"
-                : "max-w-[min(100%,1360px)] rounded-full px-3 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)] sm:px-4",
+                ? "rounded-full px-3 py-1.5 shadow-[0_14px_42px_rgba(15,23,42,0.12)] sm:px-5"
+                : "rounded-full px-3.5 py-2 shadow-[0_10px_32px_rgba(15,23,42,0.08)] sm:px-6",
             ].join(" ")}
           >
             {/* Brand Lockup */}
@@ -433,7 +433,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
             {/* Center Navigation: All Home Page Nav Links */}
             <nav
               aria-label="Primary"
-              className="hidden shrink-0 items-center gap-0.5 lg:flex xl:gap-1"
+              className="hidden shrink-0 items-center gap-1 lg:flex xl:gap-2.5"
             >
               {resourceNavTabs.map((tab) => {
                 const href = `/resources?track=${tab.key}&subtab=notes`;
