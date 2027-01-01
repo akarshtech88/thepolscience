@@ -192,7 +192,7 @@ export const resourceTracksData: Record<ResourceTrack, TrackContent> = {
           "2019–2025 Complete Paper I & II Solved Previous Year Questions",
         cover: "/images/thumbnail/pdf_cover/8year_psirpyq.webp",
         pdfUrl: "/pdf/Book of 8 Year PSIR PYQ Solved 2019-25 (English).pdf",
-        pagesHint: "Solved PYQs",
+        pagesHint: "316 Pages",
         topics: ["2019–2025 PYQs", "Model Solutions"],
       },
       {
@@ -204,7 +204,7 @@ export const resourceTracksData: Record<ResourceTrack, TrackContent> = {
           "Paper I & Paper II Unit-wise Marks & Trend Analysis",
         cover: "/images/thumbnail/pdf_cover/unitwise_weightage.webp",
         pdfUrl: "/pdf/Unit wise weightage PSIR.pdf",
-        pagesHint: "Unit Weightage",
+        pagesHint: "20 Pages",
         topics: ["Marks Trend", "Unit Priority"],
       },
     ],

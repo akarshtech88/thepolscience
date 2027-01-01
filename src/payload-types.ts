@@ -76,6 +76,7 @@ export interface Config {
     'user-packs': UserPack;
     orders: Order;
     'answer-submissions': AnswerSubmission;
+    'practice-progress': PracticeProgress;
     'usage-counter': UsageCounter;
     'support-tickets': SupportTicket;
     'current-affairs': CurrentAffair;
@@ -95,6 +96,7 @@ export interface Config {
     'user-packs': UserPacksSelect<false> | UserPacksSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'answer-submissions': AnswerSubmissionsSelect<false> | AnswerSubmissionsSelect<true>;
+    'practice-progress': PracticeProgressSelect<false> | PracticeProgressSelect<true>;
     'usage-counter': UsageCounterSelect<false> | UsageCounterSelect<true>;
     'support-tickets': SupportTicketsSelect<false> | SupportTicketsSelect<true>;
     'current-affairs': CurrentAffairsSelect<false> | CurrentAffairsSelect<true>;
@@ -338,6 +340,23 @@ export interface AnswerSubmission {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "practice-progress".
+ */
+export interface PracticeProgress {
+  id: number;
+  user: number | User;
+  userEmail: string;
+  track: 'psir' | 'ugc' | 'gs2';
+  mcqAttempted?: number | null;
+  mcqCorrect?: number | null;
+  flashcardsViewed?: number | null;
+  flashcardsMastered?: number | null;
+  lastActivityAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "usage-counter".
  */
 export interface UsageCounter {
@@ -452,6 +471,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'answer-submissions';
         value: number | AnswerSubmission;
+      } | null)
+    | ({
+        relationTo: 'practice-progress';
+        value: number | PracticeProgress;
       } | null)
     | ({
         relationTo: 'usage-counter';
@@ -678,6 +701,22 @@ export interface AnswerSubmissionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "practice-progress_select".
+ */
+export interface PracticeProgressSelect<T extends boolean = true> {
+  user?: T;
+  userEmail?: T;
+  track?: T;
+  mcqAttempted?: T;
+  mcqCorrect?: T;
+  flashcardsViewed?: T;
+  flashcardsMastered?: T;
+  lastActivityAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "usage-counter_select".
  */
 export interface UsageCounterSelect<T extends boolean = true> {
@@ -801,7 +840,8 @@ export interface HomePage {
         rankLabel: string;
         thumbnailImage?: (number | null) | Media;
         thumbnailUrl?: string | null;
-        youtubeEmbedUrl: string;
+        youtubeEmbedUrl?: string | null;
+        description?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1318,6 +1358,7 @@ export interface HomePageSelect<T extends boolean = true> {
         thumbnailImage?: T;
         thumbnailUrl?: T;
         youtubeEmbedUrl?: T;
+        description?: T;
         id?: T;
       };
   aboutPortraitImage?: T;

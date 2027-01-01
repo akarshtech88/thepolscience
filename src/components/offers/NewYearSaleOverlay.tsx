@@ -63,28 +63,7 @@ export function NewYearSaleOverlay() {
     return () => observer.disconnect();
   }, []);
 
-  // Auto-open modal 4 seconds after landing (once per session)
-  useEffect(() => {
-    if (isPageLoading) return;
-    try {
-      if (window.sessionStorage.getItem(SESSION_KEY) === "1") {
-        return;
-      }
-    } catch {
-      // Ignore storage errors
-    }
-
-    const timer = window.setTimeout(() => {
-      setModalOpen(true);
-      try {
-        window.sessionStorage.setItem(SESSION_KEY, "1");
-      } catch {
-        // Ignore storage errors
-      }
-    }, 4000);
-
-    return () => window.clearTimeout(timer);
-  }, [isPageLoading]);
+  // Auto-open modal disabled so no popup interrupts on website open
 
   // Lock body scroll & close on Escape when modal is open
   useEffect(() => {

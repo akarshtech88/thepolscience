@@ -148,7 +148,10 @@ function LazyPdfPage({
   if (!src) {
     return (
       <div className="flex h-full w-full items-center justify-center">
-        <Loader2 className="h-5 w-5 animate-spin text-slate-300" />
+        <span
+          aria-hidden="true"
+          className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-slate-400"
+        />
       </div>
     );
   }
@@ -306,6 +309,13 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
         const pdf = (await loadingTask.promise) as unknown as PdfDocumentLike;
         if (cancelled) return;
 
+        // Pre-render Page 1 (cover) before closing "Opening book..." loader so it appears instantly without a spinner
+        const coverUrl = await renderPdfPageToDataUrl(pdf, 1).catch(() => "");
+        if (cancelled) return;
+        if (coverUrl) {
+          pageCacheRef.current.set(1, coverUrl);
+        }
+
         setPdfDoc(pdf);
         setTotalPages(pdf.numPages);
         setLoading(false);
@@ -329,7 +339,7 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
     e.preventDefault();
     const target = parseInt(jumpInput, 10);
     if (Number.isNaN(target) || target < 1 || target > totalPages) return;
-    flipBookRef.current?.pageFlip()?.turnToPage(target);
+    flipBookRef.current?.pageFlip()?.turnToPage(target - 1);
     setJumpInput("");
   };
 
@@ -344,39 +354,25 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
   // Freeze HTMLFlipBook children so react-pageflip never re-runs updateFromHtml()
   const flipPages = useMemo(() => {
     if (!book || !pdfDoc || totalPages === 0) return [];
-    return [
-      <div
-        key="front-cover"
-        className="relative h-full w-full overflow-hidden bg-white shadow-[0_22px_60px_rgba(15,23,42,0.2)]"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={book.cover}
-          alt={book.title}
-          draggable={false}
-          className="h-full w-full object-cover object-top select-none"
-        />
-      </div>,
-      ...Array.from({ length: totalPages }, (_, idx) => {
-        const pageNum = idx + 1;
-        return (
-          <div
-            key={`page-${pageNum}`}
-            className="relative flex h-full w-full items-center justify-center overflow-hidden border-r border-slate-200/80 bg-white shadow-[0_14px_40px_rgba(15,23,42,0.12)]"
-          >
-            <LazyPdfPage
-              pdfDoc={pdfDoc}
-              pageNum={pageNum}
-              title={book.title}
-              pageCacheRef={pageCacheRef}
-              inFlightRef={inFlightRef}
-              getActivePage={getActivePage}
-              subscribeActivePage={subscribeActivePage}
-            />
-          </div>
-        );
-      }),
-    ];
+    return Array.from({ length: totalPages }, (_, idx) => {
+      const pageNum = idx + 1;
+      return (
+        <div
+          key={`page-${pageNum}`}
+          className="relative flex h-full w-full items-center justify-center overflow-hidden border-r border-slate-200/80 bg-white shadow-[0_14px_40px_rgba(15,23,42,0.12)]"
+        >
+          <LazyPdfPage
+            pdfDoc={pdfDoc}
+            pageNum={pageNum}
+            title={book.title}
+            pageCacheRef={pageCacheRef}
+            inFlightRef={inFlightRef}
+            getActivePage={getActivePage}
+            subscribeActivePage={subscribeActivePage}
+          />
+        </div>
+      );
+    });
   }, [book, pdfDoc, totalPages, getActivePage, subscribeActivePage]);
 
   if (!book) return null;
@@ -401,9 +397,9 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
             <span className="rounded-full border border-slate-200/90 bg-white/85 px-3 py-0.5 font-mono text-[11px] font-medium text-slate-600 shadow-2xs">
               {currentPage === 0
                 ? `Cover · ${totalPages} pages`
-                : `Page ${currentPage}${
-                    !bookSize.isMobile && currentPage + 1 <= totalPages
-                      ? `–${currentPage + 1}`
+                : `Page ${currentPage + 1}${
+                    !bookSize.isMobile && currentPage + 2 <= totalPages
+                      ? `–${currentPage + 2}`
                       : ""
                   } / ${totalPages}`}
             </span>
@@ -507,7 +503,10 @@ export function PdfFlipbookModal({ book, onClose }: PdfFlipbookModalProps) {
       >
         {(loading || (!bookReady && !error)) && (
           <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 text-slate-600">
-            <Loader2 className="h-7 w-7 animate-spin text-[#0F2A56]" />
+            <span
+              aria-hidden="true"
+              className="h-7 w-7 animate-spin rounded-full border-[2.5px] border-[#0F2A56]/15 border-t-[#0F2A56]"
+            />
             <p className="font-mono text-xs tracking-wider uppercase">
               Opening book...
             </p>

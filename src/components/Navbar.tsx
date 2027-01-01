@@ -498,7 +498,6 @@ export function Navbar({ user, userEmail }: NavbarProps) {
 
               <Link
                 href="/current-tracker"
-                onClick={(e) => handleProtectedNav(e, "/current-tracker")}
                 onMouseEnter={() => setOpenDropdown(null)}
                 className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-slate-700 transition-colors duration-200 hover:bg-white/75 hover:text-[#0F2A56] xl:px-2 xl:text-[12.5px]"
               >
@@ -911,10 +910,7 @@ export function Navbar({ user, userEmail }: NavbarProps) {
 
                 <Link
                   href="/current-tracker"
-                  onClick={(e) => {
-                    setMobileOpen(false);
-                    handleProtectedNav(e, "/current-tracker");
-                  }}
+                  onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/85 px-4 py-3.5 text-sm font-semibold text-[#0F172A] shadow-2xs"
                 >
                   <span className="flex items-center gap-2.5">

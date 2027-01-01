@@ -85,7 +85,6 @@ export function PracticeDeskSection({
         {/* Pin 1 (Left): Follow Current Tracker */}
         <Link
           href="/current-tracker"
-          onClick={(e) => handleProtectedClick(e, "/current-tracker")}
           className="group/btn flex flex-col overflow-hidden rounded-[26px] border border-slate-200/85 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.045)] transition-all duration-200 hover:border-[#0F2A56]/35 hover:shadow-[0_20px_44px_rgba(15,42,86,0.1)]"
         >
           {/* Visual Preview: Newspaper Editorial Brief Card */}
@@ -165,7 +164,6 @@ export function PracticeDeskSection({
 
           <Link
             href="/answer-evaluation"
-            onClick={(e) => handleProtectedClick(e, "/answer-evaluation")}
             className="group/btn relative z-10 flex h-full flex-col overflow-hidden rounded-[26px] border border-slate-200/85 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.045)] transition-all duration-200 hover:border-[#0F2A56]/35 hover:shadow-[0_20px_44px_rgba(15,42,86,0.1)]"
           >
             {/* Visual Preview: Ruled Mains Sheet + Rubric Scorecard */}

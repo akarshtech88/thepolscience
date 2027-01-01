@@ -149,6 +149,7 @@ export function ResourcesDetailClient({
   const [cardIndex, setCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [masteredIds, setMasteredIds] = useState<string[]>([]);
+  const [viewedCardIds, setViewedCardIds] = useState<string[]>([]);
   const [selectedAnswers, setSelectedAnswers] = useState<
     Record<string, number>
   >({});
@@ -319,6 +320,62 @@ export function ResourcesDetailClient({
     return selectedAnswers[q.id] === q.correctIndex ? acc + 1 : acc;
   }, 0);
 
+  // Record viewed flashcard when student opens/navigates flashcards while signed in
+  useEffect(() => {
+    if (!user || activeSubTab !== "flashcards" || !currentFlashcard?.id) return;
+    setViewedCardIds((prev) =>
+      prev.includes(currentFlashcard.id) ? prev : [...prev, currentFlashcard.id],
+    );
+  }, [user, activeSubTab, currentFlashcard?.id]);
+
+  // Debounced sync of MCQ & Flashcard progress (1 summary row per student per track)
+  useEffect(() => {
+    if (!user) return;
+    const mcqAttempted = trackData.mcqs.filter(
+      (q) => selectedAnswers[q.id] !== undefined,
+    ).length;
+    const flashcardsViewed = trackData.flashcards.filter((c) =>
+      viewedCardIds.includes(c.id),
+    ).length;
+    const flashcardsMastered = trackData.flashcards.filter((c) =>
+      masteredIds.includes(c.id),
+    ).length;
+
+    if (
+      mcqAttempted === 0 &&
+      mcqScore === 0 &&
+      flashcardsViewed === 0 &&
+      flashcardsMastered === 0
+    ) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      fetch("/api/practice-progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          track: activeTrack,
+          mcqAttempted,
+          mcqCorrect: mcqScore,
+          flashcardsViewed,
+          flashcardsMastered,
+        }),
+      }).catch(() => {});
+    }, 2500);
+
+    return () => clearTimeout(timer);
+  }, [
+    user,
+    activeTrack,
+    trackData.mcqs,
+    trackData.flashcards,
+    selectedAnswers,
+    mcqScore,
+    viewedCardIds,
+    masteredIds,
+  ]);
+
   const displayName =
     user?.name || user?.email?.split("@")[0] || "Aspirant";
   const initial = displayName.charAt(0).toUpperCase();
@@ -385,12 +442,6 @@ export function ResourcesDetailClient({
 
             <Link
               href="/current-tracker"
-              onClick={(e) => {
-                if (!user) {
-                  e.preventDefault();
-                  openAuthModal("/current-tracker");
-                }
-              }}
               className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-emerald-50 sm:inline-flex"
             >
               <span className="relative flex h-2 w-2">
@@ -692,11 +743,7 @@ export function ResourcesDetailClient({
                             <AgencyArrow className="h-2.5 w-2.5" />
                           </span>
                         </button>
-                      ) : (
-                        <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 font-mono text-[10.5px] font-semibold whitespace-nowrap text-slate-500 uppercase">
-                          Coming Soon
-                        </span>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 </article>
@@ -1181,13 +1228,7 @@ export function ResourcesDetailClient({
                   </Link>
                   <Link
                     href="/current-tracker"
-                    onClick={(e) => {
-                      setSidebarOpen(false);
-                      if (!user) {
-                        e.preventDefault();
-                        openAuthModal("/current-tracker");
-                      }
-                    }}
+                    onClick={() => setSidebarOpen(false)}
                     className="flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-50"
                   >
                     <span className="h-2 w-2 rounded-full bg-emerald-600" />

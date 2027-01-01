@@ -86,7 +86,12 @@ export const HomePage: GlobalConfig = {
                 { name: "rankLabel", type: "text", required: true },
                 { name: "thumbnailImage", type: "upload", relationTo: "media" },
                 { name: "thumbnailUrl", type: "text" },
-                { name: "youtubeEmbedUrl", type: "text", required: true },
+                { name: "youtubeEmbedUrl", type: "text" },
+                {
+                  name: "description",
+                  type: "textarea",
+                  label: "Ranker Story / Description",
+                },
               ],
             },
           ],

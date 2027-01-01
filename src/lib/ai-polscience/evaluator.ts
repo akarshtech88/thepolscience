@@ -298,7 +298,7 @@ export function runDeterministicRubricFallback(
     ],
     topperBenchmark: {
       topperHighlight:
-        "Toppers anchor every answer with a crisp definition, 3–4 named scholars, and 1 contemporary illustration.",
+        "Model answers anchor every response with a crisp definition, 3–4 named scholars, and 1 contemporary illustration.",
       modelStructure: [
         "Intro (30 words): Define core concept + thinker.",
         "Body (130 words): Arguments + counter-thinkers.",

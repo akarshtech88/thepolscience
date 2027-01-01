@@ -20,6 +20,7 @@ import {
   LogOut,
   PenLine,
   Play,
+  Search,
   ShieldCheck,
   UploadCloud,
   User as UserIcon,
@@ -135,23 +136,49 @@ export function AiPolScienceClient({
       ? programParam
       : null;
 
-  const initialView: ProgramView =
-    user && initialHasPhone && requestedProgram ? requestedProgram : "hub";
+  const initialView: ProgramView = requestedProgram ?? "hub";
 
   const [hasPhone, setHasPhone] = useState(initialHasPhone);
   const [phoneModalOpen, setPhoneModalOpen] = useState(false);
   const [phoneInput, setPhoneInput] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [phoneSaving, setPhoneSaving] = useState(false);
-  const [pendingProgram, setPendingProgram] = useState<ProgramView | null>(
-    user && !initialHasPhone && requestedProgram ? requestedProgram : null,
-  );
+  const phoneBackdropRef = useRef<HTMLDivElement>(null);
+  const phoneCardRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (user && !hasPhone && requestedProgram) {
-      setPhoneModalOpen(true);
-    }
-  }, [user, hasPhone, requestedProgram]);
+  useLayoutEffect(() => {
+    if (!phoneModalOpen) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      if (phoneBackdropRef.current) {
+        gsap.fromTo(
+          phoneBackdropRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.25, ease: "power2.out", clearProps: "opacity" },
+        );
+      }
+      if (phoneCardRef.current) {
+        gsap.fromTo(
+          phoneCardRef.current,
+          { y: 20, scale: 0.96, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.36,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          },
+        );
+      }
+    });
+
+    return () => ctx.revert();
+  }, [phoneModalOpen]);
 
   const [view, setView] = useState<ProgramView>(initialView);
   const programmeSchedules = dailySchedules.filter((s) =>
@@ -166,8 +193,11 @@ export function AiPolScienceClient({
   // Complete PSIR Coverage cascading Topic -> Question state
   const [selectedTopicId, setSelectedTopicId] = useState("");
   const [selectedQuestionId, setSelectedQuestionId] = useState("");
+  const [questionYearFilter, setQuestionYearFilter] = useState<string>("all");
+  const [questionSearch, setQuestionSearch] = useState("");
   const [topicMenuOpen, setTopicMenuOpen] = useState(false);
   const [questionMenuOpen, setQuestionMenuOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(true);
 
   const [inputMode, setInputMode] = useState<"upload" | "type">("upload");
   const [answerText, setAnswerText] = useState("");
@@ -196,16 +226,15 @@ export function AiPolScienceClient({
 
   useEffect(() => {
     if (
-      user &&
-      (programParam === "daily-answer-writing" ||
-        programParam === "complete-coverage" ||
-        programParam === "gs-daily")
+      programParam === "daily-answer-writing" ||
+      programParam === "complete-coverage" ||
+      programParam === "gs-daily"
     ) {
       setView(programParam);
     } else {
       setView("hub");
     }
-  }, [programParam, user]);
+  }, [programParam]);
 
   useEffect(() => {
     if (!sidebarOpen || !sidebarRef.current) return;
@@ -302,17 +331,7 @@ export function AiPolScienceClient({
     );
   };
 
-  const navigateProgram = (nextView: ProgramView, skipPhoneCheck = false) => {
-    if (!user && nextView !== "hub") {
-      openAuthModal(`/answer-evaluation?program=${nextView}`);
-      return;
-    }
-    if (user && !hasPhone && !skipPhoneCheck && nextView !== "hub") {
-      setPendingProgram(nextView);
-      setPhoneError(null);
-      setPhoneModalOpen(true);
-      return;
-    }
+  const navigateProgram = (nextView: ProgramView) => {
     stopPolling();
     setEvaluating(false);
     setView(nextView);
@@ -485,7 +504,7 @@ export function AiPolScienceClient({
     }
   };
 
-  const handleEvaluate = async () => {
+  const handleEvaluate = async (skipPhoneCheck = false) => {
     setEvalError(null);
     if (!activeQuestionObj?.id || !activeQuestion.trim()) {
       setEvalError("Please select a topic and question first.");
@@ -497,6 +516,17 @@ export function AiPolScienceClient({
     }
     if (inputMode === "upload" && !uploadedFile) {
       setEvalError("Please upload your handwritten answer sheet PDF or image.");
+      return;
+    }
+
+    if (!user) {
+      openAuthModal(`/answer-evaluation?program=${view}`);
+      return;
+    }
+
+    if (!hasPhone && !skipPhoneCheck) {
+      setPhoneError(null);
+      setPhoneModalOpen(true);
       return;
     }
 
@@ -652,12 +682,6 @@ export function AiPolScienceClient({
 
             <Link
               href="/current-tracker"
-              onClick={(e) => {
-                if (!user) {
-                  e.preventDefault();
-                  openAuthModal("/current-tracker");
-                }
-              }}
               className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs transition-all hover:-translate-y-0.5 hover:bg-emerald-50 sm:inline-flex"
             >
               <span className="relative flex h-2 w-2">
@@ -804,7 +828,7 @@ export function AiPolScienceClient({
               <NewYearSaleBanner />
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
               {/* Card 1: PSIR Daily Answer Writing */}
               <article
                 data-hub-card
@@ -820,14 +844,10 @@ export function AiPolScienceClient({
                   <p className="mt-2 text-xs leading-relaxed text-slate-600">
                     {hubContent.dailyDescription}
                   </p>
-                  <div className="mt-4 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-3.5 py-2.5">
-                    <p className="font-mono text-[9.5px] font-bold text-[#0F2A56] uppercase">
-                      {hubContent.dailyBatchLabel}
-                    </p>
-                    <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">
-                      {hubContent.dailyBatchDates}
-                    </p>
-                  </div>
+                  <ul className="mt-4 space-y-1.5 text-xs text-slate-600">
+                    <li>• Daily curated Paper I &amp; II UPSC Mains question</li>
+                    <li>• Evaluated on Shashank Tyagi&apos;s Mains Framework</li>
+                  </ul>
                 </div>
 
                 <button
@@ -866,16 +886,16 @@ export function AiPolScienceClient({
                 <button
                   type="button"
                   onClick={() => navigateProgram("complete-coverage")}
-                  className="mt-6 inline-flex w-full cursor-pointer items-center justify-between rounded-full border border-[#0F2A56]/20 bg-white p-1.5 pl-4 text-xs font-semibold text-[#0F2A56] transition-colors hover:border-[#0F2A56]"
+                  className="mt-6 inline-flex w-full cursor-pointer items-center justify-between rounded-full bg-[#0F766E] p-1.5 pl-4 text-xs font-semibold text-white transition-colors hover:bg-[#0D625B]"
                 >
                   <span>{hubContent.coverageCtaLabel}</span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F2A56] text-white">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#0F766E]">
                     <AgencyArrow />
                   </span>
                 </button>
               </article>
 
-              {/* Card 3: GS Paper 2 Daily Answer Writing */}
+              {/* Card 3: GS Paper 2 Daily Answer Writing (hidden for now)
               <article
                 data-hub-card
                 className="group/btn flex flex-col justify-between rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-[background-color,box-shadow] duration-300 hover:bg-white hover:shadow-[0_22px_50px_rgba(15,23,42,0.1)]"
@@ -907,6 +927,7 @@ export function AiPolScienceClient({
                   </span>
                 </button>
               </article>
+              */}
             </div>
           </div>
         ) : (
@@ -939,187 +960,340 @@ export function AiPolScienceClient({
               */}
             </header>
 
-            <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Left Pane: Date Stepper OR Cascading Topic/Question Selector + Prompt */}
+            {view === "complete-coverage" && (
+              <div className="relative z-30 mt-6 rounded-[28px] border border-white/85 bg-white/80 p-5 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F766E] uppercase">
+                    Step 1 · Select Topic &amp; Question
+                  </span>
+                  {selectedTopic && (
+                    <span className="font-mono text-[10px] text-slate-500">
+                      {
+                        selectedTopic.questions.filter((q) => {
+                          const matchYear =
+                            questionYearFilter === "all" ||
+                            q.paper.includes(questionYearFilter);
+                          const term = questionSearch.trim().toLowerCase();
+                          const matchSearch =
+                            !term ||
+                            q.questionText.toLowerCase().includes(term) ||
+                            q.paper.toLowerCase().includes(term);
+                          return matchYear && matchSearch;
+                        }).length
+                      }{" "}
+                      PYQs available
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-12">
+                  {/* Custom Frosted-Glass Topic Dropdown */}
+                  <div className="relative md:col-span-6">
+                    <span className="mb-1.5 block font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                      Topic
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTopicMenuOpen((o) => !o);
+                        setQuestionMenuOpen(false);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 text-left text-xs font-semibold text-[#0F172A] shadow-2xs transition-all hover:border-[#0F2A56]/35 hover:bg-white"
+                    >
+                      <span className="truncate">
+                        {selectedTopic?.label || "Select a topic"}
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className={[
+                          "h-4 w-4 shrink-0 text-[#0F2A56] transition-transform duration-200",
+                          topicMenuOpen ? "rotate-180" : "rotate-0",
+                        ].join(" ")}
+                      >
+                        <path
+                          d="M4.5 6.25L8 9.75L11.5 6.25"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+
+                    {topicMenuOpen && (
+                      <div className="absolute right-0 left-0 z-40 mt-2 rounded-2xl border border-white/85 bg-white/95 p-1.5 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
+                        {psirTopics.map((t) => {
+                          const active = selectedTopicId === t.id;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedTopicId(t.id);
+                                setSelectedQuestionId("");
+                                setQuestionYearFilter("all");
+                                setQuestionSearch("");
+                                setResult(null);
+                                setTopicMenuOpen(false);
+                              }}
+                              className={[
+                                "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-colors",
+                                active
+                                  ? "bg-[#0F2A56] text-white"
+                                  : "text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0F2A56]",
+                              ].join(" ")}
+                            >
+                              <span>{t.label}</span>
+                              <span
+                                className={[
+                                  "font-mono text-[10px]",
+                                  active ? "text-sky-200" : "text-slate-400",
+                                ].join(" ")}
+                              >
+                                {t.questions.length} Qs
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Live Search */}
+                  <div className="md:col-span-6">
+                    <span className="mb-1.5 block font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                      Search PYQ
+                    </span>
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={questionSearch}
+                        onChange={(e) => {
+                          setQuestionSearch(e.target.value);
+                          if (!questionMenuOpen) setQuestionMenuOpen(true);
+                        }}
+                        placeholder="Search by thinker, concept, or keyword..."
+                        className="w-full rounded-2xl border border-slate-200/90 bg-white/95 py-3 pr-4 pl-9 text-xs font-medium text-[#0F172A] placeholder:text-slate-400 shadow-2xs transition-colors focus:border-[#0F2A56] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Year Filter Pills */}
+                {selectedTopic && (
+                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                    {["all", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019"].map(
+                      (yr) => {
+                        const active = questionYearFilter === yr;
+                        return (
+                          <button
+                            key={yr}
+                            type="button"
+                            onClick={() => setQuestionYearFilter(yr)}
+                            className={[
+                              "cursor-pointer rounded-full px-3 py-1 font-mono text-[10px] font-semibold transition-colors",
+                              active
+                                ? "bg-[#0F2A56] text-white shadow-2xs"
+                                : "border border-slate-200/90 bg-white/80 text-slate-600 hover:border-[#0F2A56]/30 hover:text-[#0F2A56]",
+                            ].join(" ")}
+                          >
+                            {yr === "all" ? "All Years" : yr}
+                          </button>
+                        );
+                      },
+                    )}
+                  </div>
+                )}
+
+                {/* Full-Width Question Dropdown */}
+                <div className="relative mt-3.5">
+                  <span className="mb-1.5 block font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                    Choose Question
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!selectedTopic}
+                    onClick={() => {
+                      setQuestionMenuOpen((o) => !o);
+                      setTopicMenuOpen(false);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 text-left text-xs font-semibold text-[#0F172A] shadow-2xs transition-all hover:border-[#0F2A56]/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="truncate">
+                      {selectedCoverageQ?.questionText ||
+                        (selectedTopic
+                          ? "Choose a question"
+                          : "Select a topic first")}
+                    </span>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      className={[
+                        "h-4 w-4 shrink-0 text-[#0F2A56] transition-transform duration-200",
+                        questionMenuOpen ? "rotate-180" : "rotate-0",
+                      ].join(" ")}
+                    >
+                      <path
+                        d="M4.5 6.25L8 9.75L11.5 6.25"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+
+                  {questionMenuOpen && selectedTopic && (
+                    <div className="absolute right-0 left-0 z-40 mt-2 max-h-80 space-y-1 overflow-y-auto overscroll-contain rounded-2xl border border-white/85 bg-white/95 p-1.5 pr-2 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
+                      {(() => {
+                        const filtered = selectedTopic.questions.filter((q) => {
+                          const matchYear =
+                            questionYearFilter === "all" ||
+                            q.paper.includes(questionYearFilter);
+                          const term = questionSearch.trim().toLowerCase();
+                          const matchSearch =
+                            !term ||
+                            q.questionText.toLowerCase().includes(term) ||
+                            q.paper.toLowerCase().includes(term);
+                          return matchYear && matchSearch;
+                        });
+                        if (filtered.length === 0) {
+                          return (
+                            <p className="px-3.5 py-4 text-center text-xs text-slate-500">
+                              No PYQs match this filter.
+                            </p>
+                          );
+                        }
+                        return filtered.map((q) => {
+                          const active = selectedQuestionId === q.id;
+                          return (
+                            <button
+                              key={q.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedQuestionId(q.id);
+                                setResult(null);
+                                setQuestionMenuOpen(false);
+                              }}
+                              className={[
+                                "flex w-full cursor-pointer flex-col rounded-xl px-3.5 py-2.5 text-left transition-colors",
+                                active
+                                  ? "bg-[#0F2A56] text-white"
+                                  : "text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0F2A56]",
+                              ].join(" ")}
+                            >
+                              <span className="text-xs font-semibold leading-snug">
+                                {q.questionText}
+                              </span>
+                              <span
+                                className={[
+                                  "mt-1 font-mono text-[10px]",
+                                  active ? "text-sky-200" : "text-slate-400",
+                                ].join(" ")}
+                              >
+                                {q.paper} · {q.maxMarks} Marks · {q.wordLimit}{" "}
+                                Words
+                              </span>
+                            </button>
+                          );
+                        });
+                      })()}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {view === "complete-coverage" && !coverageUnlocked ? (
+              <div className="mt-6 rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#0F2A56]/15 bg-[#EFF6FF] px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#0F2A56] uppercase">
+                    <PenLine className="h-3 w-3" />
+                    <span>Shashank Tyagi · Mains Framework</span>
+                  </span>
+                  <span className="rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
+                    2019–2026 PYQs Ready
+                  </span>
+                </div>
+
+                <h2 className="mt-5 font-heading text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
+                  Choose a Question Above to Begin Evaluation
+                </h2>
+                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                  Pick any topic, filter by year or keyword, and select a UPSC
+                  PSIR PYQ above to unlock handwritten answer sheet upload or
+                  typed evaluation.
+                </p>
+
+                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xs">
+                    <span className="font-mono text-[10px] font-bold tracking-wider text-[#0F766E] uppercase">
+                      01 · Choose PYQ
+                    </span>
+                    <p className="mt-1.5 text-xs font-semibold text-[#0F172A]">
+                      Filter by Year &amp; Topic
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                      441+ solved UPSC PSIR PYQs across Paper I &amp; II.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xs">
+                    <span className="font-mono text-[10px] font-bold tracking-wider text-[#0F766E] uppercase">
+                      02 · Submit Sheet
+                    </span>
+                    <p className="mt-1.5 text-xs font-semibold text-[#0F172A]">
+                      Upload PDF or Type
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                      Handwritten photo/PDF (up to {maxPdfPages} pages) or
+                      direct typing.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xs">
+                    <span className="font-mono text-[10px] font-bold tracking-wider text-[#0F766E] uppercase">
+                      03 · Get Scored
+                    </span>
+                    <p className="mt-1.5 text-xs font-semibold text-[#0F172A]">
+                      Model Answer Check
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                      Intro–Body–Conclusion marks, margin notes &amp; mentor
+                      review.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+            <>
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left Pane: Date Stepper OR Selected Question Prompt */}
               <div className="space-y-5 lg:col-span-5">
-                {view === "complete-coverage" ? (
+                {view === "complete-coverage" && selectedCoverageQ ? (
                   <div className="rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
                     <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F766E] uppercase">
-                      Step 1 · Select Topic &amp; Question
+                      Selected Question
                     </span>
-
-                    <div className="mt-4 space-y-4">
-                      {/* Custom Frosted-Glass Topic Dropdown */}
-                      <div className="relative">
-                        <span className="mb-1.5 block font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          Topic
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTopicMenuOpen((o) => !o);
-                            setQuestionMenuOpen(false);
-                          }}
-                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 text-left text-xs font-semibold text-[#0F172A] shadow-2xs transition-all hover:border-[#0F2A56]/35 hover:bg-white"
-                        >
-                          <span className="truncate">
-                            {selectedTopic?.label || "Select a topic"}
-                          </span>
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            className={[
-                              "h-4 w-4 shrink-0 text-[#0F2A56] transition-transform duration-200",
-                              topicMenuOpen ? "rotate-180" : "rotate-0",
-                            ].join(" ")}
-                          >
-                            <path
-                              d="M4.5 6.25L8 9.75L11.5 6.25"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-
-                        {topicMenuOpen && (
-                          <div className="absolute right-0 left-0 z-30 mt-2 rounded-2xl border border-white/85 bg-white/95 p-1.5 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
-                            {psirTopics.map((t) => {
-                              const active = selectedTopicId === t.id;
-                              return (
-                                <button
-                                  key={t.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedTopicId(t.id);
-                                    setSelectedQuestionId("");
-                                    setResult(null);
-                                    setTopicMenuOpen(false);
-                                  }}
-                                  className={[
-                                    "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-colors",
-                                    active
-                                      ? "bg-[#0F2A56] text-white"
-                                      : "text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0F2A56]",
-                                  ].join(" ")}
-                                >
-                                  <span>{t.label}</span>
-                                  <span
-                                    className={[
-                                      "font-mono text-[10px]",
-                                      active ? "text-sky-200" : "text-slate-400",
-                                    ].join(" ")}
-                                  >
-                                    {t.questions.length} Qs
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Custom Frosted-Glass Question Dropdown */}
-                      <div className="relative">
-                        <span className="mb-1.5 block font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                          Question
-                        </span>
-                        <button
-                          type="button"
-                          disabled={!selectedTopic}
-                          onClick={() => {
-                            setQuestionMenuOpen((o) => !o);
-                            setTopicMenuOpen(false);
-                          }}
-                          className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 text-left text-xs font-semibold text-[#0F172A] shadow-2xs transition-all hover:border-[#0F2A56]/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <span className="truncate">
-                            {selectedCoverageQ?.questionText ||
-                              (selectedTopic
-                                ? "Choose a question"
-                                : "Select a topic first")}
-                          </span>
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            className={[
-                              "h-4 w-4 shrink-0 text-[#0F2A56] transition-transform duration-200",
-                              questionMenuOpen ? "rotate-180" : "rotate-0",
-                            ].join(" ")}
-                          >
-                            <path
-                              d="M4.5 6.25L8 9.75L11.5 6.25"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-
-                        {questionMenuOpen && selectedTopic && (
-                          <div className="absolute right-0 left-0 z-30 mt-2 space-y-1 rounded-2xl border border-white/85 bg-white/95 p-1.5 shadow-[0_20px_50px_rgba(15,23,42,0.16)] backdrop-blur-2xl">
-                            {selectedTopic.questions.map((q) => {
-                              const active = selectedQuestionId === q.id;
-                              return (
-                                <button
-                                  key={q.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedQuestionId(q.id);
-                                    setResult(null);
-                                    setQuestionMenuOpen(false);
-                                  }}
-                                  className={[
-                                    "flex w-full cursor-pointer flex-col rounded-xl px-3.5 py-2.5 text-left transition-colors",
-                                    active
-                                      ? "bg-[#0F2A56] text-white"
-                                      : "text-slate-700 hover:bg-[#EFF6FF] hover:text-[#0F2A56]",
-                                  ].join(" ")}
-                                >
-                                  <span className="text-xs font-semibold leading-snug">
-                                    {q.questionText}
-                                  </span>
-                                  <span
-                                    className={[
-                                      "mt-1 font-mono text-[10px]",
-                                      active ? "text-sky-200" : "text-slate-400",
-                                    ].join(" ")}
-                                  >
-                                    {q.paper} · {q.maxMarks} Marks · {q.wordLimit} Words
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
+                    <blockquote className="mt-3 font-heading text-xl leading-snug font-normal text-[#0F172A]">
+                      “{selectedCoverageQ.questionText}”
+                    </blockquote>
+                    <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-200/70 pt-4 font-mono text-[10.5px] text-slate-500">
+                      <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1 font-semibold text-[#0F2A56]">
+                        {selectedCoverageQ.paper}
+                      </span>
+                      <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1">
+                        {selectedCoverageQ.maxMarks} Marks ·{" "}
+                        {selectedCoverageQ.wordLimit} Words
+                      </span>
+                      <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1">
+                        Max {maxPdfPages} Pages · {maxFileMb} MB
+                      </span>
                     </div>
-
-                    {selectedCoverageQ ? (
-                      <div className="mt-5 border-t border-slate-200/70 pt-4">
-                        <blockquote className="font-heading text-lg leading-snug text-[#0F172A]">
-                          “{selectedCoverageQ.questionText}”
-                        </blockquote>
-                        <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px] text-slate-500">
-                          <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1 font-semibold text-[#0F2A56]">
-                            {selectedCoverageQ.paper}
-                          </span>
-                          <span className="rounded-md bg-[#EEF2F7] px-2.5 py-1">
-                            {selectedCoverageQ.maxMarks} Marks ·{" "}
-                            {selectedCoverageQ.wordLimit} Words
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="mt-5 rounded-2xl bg-[#F8FAFC] p-3.5 text-xs text-slate-500">
-                        Select a topic and question above to unlock answer
-                        submission.
-                      </p>
-                    )}
                   </div>
                 ) : (
                   <div className="rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
@@ -1190,8 +1364,8 @@ export function AiPolScienceClient({
                   </div>
                 )}
 
-                {/* Mentor Video Breakdown Card (hidden if videoUrl is empty) */}
-                {activeVideoUrl && (
+                {/* Mentor Video Breakdown Card */}
+                {activeVideoUrl ? (
                   <a
                     href={activeVideoUrl}
                     target="_blank"
@@ -1215,25 +1389,30 @@ export function AiPolScienceClient({
                       <AgencyArrow />
                     </span>
                   </a>
-                )}
+                ) : view === "daily-answer-writing" ? (
+                  <div className="flex items-center justify-between rounded-[22px] border border-white/85 bg-white/75 p-4 shadow-2xs backdrop-blur-xl">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2A56]/10 text-[#0F2A56]">
+                        <Play className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="text-xs font-semibold text-[#0F172A]">
+                          Shashank Sir’s Question Breakdown
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Video approach &amp; thinker framing
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 font-mono text-[10px] font-semibold text-slate-500 uppercase">
+                      Coming Soon
+                    </span>
+                  </div>
+                ) : null}
               </div>
 
               {/* Right Pane: Submission Canvas + Evaluation Scorecard */}
               <div className="space-y-6 lg:col-span-7">
-                {!coverageUnlocked ? (
-                  <div className="flex min-h-[340px] flex-col items-center justify-center rounded-[28px] border border-white/85 bg-white/60 p-8 text-center backdrop-blur-2xl">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#0F2A56]">
-                      <Lock className="h-5 w-5" />
-                    </span>
-                    <h2 className="mt-4 font-heading text-xl font-semibold text-[#0F172A]">
-                      Select a Topic &amp; Question
-                    </h2>
-                    <p className="mt-1.5 max-w-sm text-xs text-slate-500">
-                      Pick a topic and question on the left to unlock answer
-                      sheet upload and Mains evaluation.
-                    </p>
-                  </div>
-                ) : (
                   <div className="rounded-[28px] border border-white/85 bg-white/75 p-6 shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-2xl">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                       <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#0F2A56] uppercase">
@@ -1321,7 +1500,7 @@ export function AiPolScienceClient({
                     <button
                       type="button"
                       disabled={evaluating}
-                      onClick={handleEvaluate}
+                      onClick={() => void handleEvaluate()}
                       className="group/btn mt-5 flex w-full cursor-pointer items-center justify-between rounded-full bg-[#0F2A56] p-1.5 pl-5 text-xs font-semibold text-white shadow-[0_10px_24px_rgba(15,42,86,0.22)] transition-all hover:bg-[#163A75] disabled:opacity-60"
                     >
                       <span>
@@ -1338,7 +1517,6 @@ export function AiPolScienceClient({
                       </span>
                     </button>
                   </div>
-                )}
 
                 {result && (
                   <div ref={reportRef} className="space-y-5">
@@ -1428,7 +1606,7 @@ export function AiPolScienceClient({
 
                       <div className="rounded-[24px] border border-white/85 bg-white/85 p-5 backdrop-blur-2xl">
                         <p className="font-mono text-[10.5px] font-bold tracking-wider text-[#0F766E] uppercase">
-                          Topper Benchmark &amp; Model Flow
+                          Model Answer Framework
                         </p>
                         <p className="mt-2 text-xs leading-relaxed text-slate-600">
                           {result.topperBenchmark.topperHighlight}
@@ -1444,31 +1622,133 @@ export function AiPolScienceClient({
                       </div>
                     </div>
 
-                    {submissionId && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/85 bg-white/85 px-5 py-4 backdrop-blur-2xl">
-                        <p className="text-xs text-slate-600">
-                          {manualReviewRequested
-                            ? "Your answer has been flagged for mentor manual review."
-                            : "Need a human mentor to double-check this evaluation?"}
-                        </p>
-                        <button
-                          type="button"
-                          disabled={manualReviewRequested || reviewLoading}
-                          onClick={handleRequestManualReview}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#0F2A56]/20 bg-white px-4 py-2 text-xs font-semibold text-[#0F2A56] transition-colors hover:bg-[#0F2A56] hover:text-white disabled:cursor-default disabled:border-emerald-200 disabled:bg-emerald-50 disabled:text-emerald-700"
-                        >
-                          {manualReviewRequested
-                            ? "Manual Review Requested"
-                            : reviewLoading
-                              ? "Requesting..."
-                              : "Request manual review"}
-                        </button>
-                      </div>
-                    )}
+                    {/* Manual review button removed */}
                   </div>
                 )}
               </div>
             </div>
+
+            {activeQuestion && (
+              <section
+                aria-label="Answer submission guidelines"
+                className="mt-6 rounded-[28px] border border-white/85 bg-white/75 p-5 shadow-[0_18px_45px_rgba(15,23,42,0.05)] backdrop-blur-2xl sm:p-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#0F766E] uppercase">
+                      Mains Submission Guidelines
+                    </span>
+                    <h2 className="mt-0.5 font-heading text-lg font-semibold text-[#0F172A]">
+                      Evaluation Checklist for This Question
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-[#0F2A56]/15 bg-[#EFF6FF] px-3 py-1 font-mono text-[10.5px] font-semibold text-[#0F2A56]">
+                      {activeMaxMarks} Marks · Target {activeWordLimit} Words
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRulesOpen((prev) => !prev)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-600 transition-colors hover:border-[#0F2A56]/30 hover:text-[#0F2A56]"
+                    >
+                      <span>{rulesOpen ? "Hide" : "Show"}</span>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className={[
+                          "h-3.5 w-3.5 transition-transform duration-200",
+                          rulesOpen ? "rotate-180" : "rotate-0",
+                        ].join(" ")}
+                      >
+                        <path
+                          d="M4.5 6.25L8 9.75L11.5 6.25"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                {rulesOpen && (() => {
+                  const minWords = Math.round(activeWordLimit * 0.3);
+                  const maxWords = activeWordLimit * 1.5;
+                  return (
+                    <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-200/70 pt-4 md:grid-cols-3">
+                      <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC]/90 p-4">
+                        <p className="font-mono text-[10px] font-bold tracking-wider text-[#0F2A56] uppercase">
+                          01 · Word &amp; File Limits
+                        </p>
+                        <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                          Aim for{" "}
+                          <span className="font-semibold text-[#0F172A]">
+                            ~{activeWordLimit} words
+                          </span>{" "}
+                          (accepted range: {minWords}–{maxWords} words).
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px] text-slate-600">
+                          <span className="rounded-md bg-white px-2 py-0.5 shadow-2xs">
+                            Max {maxPdfPages} Pages
+                          </span>
+                          <span className="rounded-md bg-white px-2 py-0.5 shadow-2xs">
+                            Max {maxFileMb} MB
+                          </span>
+                          <span className="rounded-md bg-white px-2 py-0.5 shadow-2xs">
+                            PDF / Photo
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC]/90 p-4">
+                        <p className="font-mono text-[10px] font-bold tracking-wider text-[#0F766E] uppercase">
+                          02 · Sheet Clarity
+                        </p>
+                        <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-600">
+                          <li>
+                            • Upload one complete answer per question in proper
+                            page order.
+                          </li>
+                          <li>
+                            • Use dark, legible ink in bright lighting; avoid
+                            blurry or cropped photos.
+                          </li>
+                          <li>
+                            • Exclude blank sheets, rough work, or textbook
+                            pages.
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC]/90 p-4">
+                        <p className="font-mono text-[10px] font-bold tracking-wider text-[#0F2A56] uppercase">
+                          03 · Evaluation Standard
+                        </p>
+                        <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-600">
+                          <li>
+                            • Evaluated strictly against Shashank Tyagi&apos;s
+                            Model Answer Framework.
+                          </li>
+                          <li>
+                            • Clear handwriting ensures accurate Intro, Body
+                            &amp; Conclusion scoring.
+                          </li>
+                          <li>
+                            • Instant line-by-line scoring &amp; examiner margin
+                            notes on every submission.
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </section>
+            )}
+            </>
+            )}
           </div>
         )}
       </div>
@@ -1556,13 +1836,7 @@ export function AiPolScienceClient({
                 </button>
                 <Link
                   href="/current-tracker"
-                  onClick={(e) => {
-                    setSidebarOpen(false);
-                    if (!user) {
-                      e.preventDefault();
-                      openAuthModal("/current-tracker");
-                    }
-                  }}
+                  onClick={() => setSidebarOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
                   <span className="h-2 w-2 rounded-full bg-emerald-600" />
@@ -1618,6 +1892,7 @@ export function AiPolScienceClient({
           onClick={() => setPhoneModalOpen(false)}
         >
           <div
+            ref={phoneBackdropRef}
             aria-hidden="true"
             style={{
               backdropFilter: "blur(8px)",
@@ -1627,6 +1902,7 @@ export function AiPolScienceClient({
           />
 
           <div
+            ref={phoneCardRef}
             onClick={(e) => e.stopPropagation()}
             className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-[28px] border border-white/80 bg-white/85 p-6 shadow-[0_28px_80px_rgba(15,23,42,0.2)] backdrop-blur-2xl sm:p-7"
           >
@@ -1697,11 +1973,7 @@ export function AiPolScienceClient({
                   setHasPhone(true);
                   setPhoneModalOpen(false);
                   setPhoneSaving(false);
-                  const target = pendingProgram;
-                  setPendingProgram(null);
-                  if (target) {
-                    navigateProgram(target, true);
-                  }
+                  void handleEvaluate(true);
                 } catch {
                   setPhoneError("Network error. Please try again.");
                   setPhoneSaving(false);

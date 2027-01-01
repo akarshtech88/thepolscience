@@ -112,7 +112,7 @@ export default function RootLayout({
         </div>
 
         {children}
-        <NewYearSaleOverlay />
+        {/* <NewYearSaleOverlay /> */}
       </body>
     </html>
   );

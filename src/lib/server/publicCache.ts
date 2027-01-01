@@ -103,7 +103,7 @@ export const getCachedAiPolScienceCatalog = createPublicCache(
         payload.find({
           collection: "answer-questions",
           where: { isActive: { equals: true } },
-          limit: 200,
+          limit: 1000,
           overrideAccess: true,
         }),
         payload.find({
@@ -236,7 +236,39 @@ async function ensureHomePageSeeded(
         slug: "home-page",
         overrideAccess: true,
       });
-      if (existing?.heroHeading) return;
+      if (existing?.heroHeading) {
+        const existingStories = Array.isArray(existing.stories)
+          ? existing.stories
+          : [];
+        const existingTitles = new Set(
+          existingStories.map((s) =>
+            String((s as { title?: string }).title || "")
+              .trim()
+              .toLowerCase(),
+          ),
+        );
+        const extraStories = homeToppersData.stories
+          .filter((s) => !existingTitles.has(s.title.trim().toLowerCase()))
+          .map((s) => ({
+            title: s.title,
+            subtitle: s.subtitle,
+            rankLabel: s.rankLabel,
+            thumbnailUrl: s.thumbnail,
+            youtubeEmbedUrl: s.youtubeEmbedUrl,
+            description: s.description || "",
+          }));
+
+        if (extraStories.length > 0) {
+          await payload.updateGlobal({
+            slug: "home-page",
+            overrideAccess: true,
+            data: {
+              stories: [...existingStories, ...extraStories],
+            },
+          });
+        }
+        return;
+      }
 
       await payload.updateGlobal({
         slug: "home-page",
@@ -263,6 +295,7 @@ async function ensureHomePageSeeded(
             rankLabel: s.rankLabel,
             thumbnailUrl: s.thumbnail,
             youtubeEmbedUrl: s.youtubeEmbedUrl,
+            description: s.description || "",
           })),
           aboutPortraitUrl: homeAboutData.portraitSrc,
           aboutRoleLabel: homeAboutData.roleLabel,
@@ -365,19 +398,35 @@ export const getCachedHomePage = createPublicCache(
             : homeToppersData.rankers,
         stories:
           Array.isArray(g?.stories) && g.stories.length > 0
-            ? g.stories.map((s, idx) => ({
-                id: String(s.id ?? `story-${idx}`),
-                title: s.title,
-                subtitle: s.subtitle,
-                rankLabel: s.rankLabel,
-                thumbnail: resolveMediaUrl(
-                  s.thumbnailImage,
-                  s.thumbnailUrl ||
-                    homeToppersData.stories[idx]?.thumbnail ||
-                    "/images/thumbnail/akansha_topper.webp",
-                ),
-                youtubeEmbedUrl: s.youtubeEmbedUrl,
-              }))
+            ? g.stories.map((s, idx) => {
+                const matchedSeed = homeToppersData.stories.find(
+                  (h) =>
+                    h.title.trim().toLowerCase() ===
+                    String(s.title || "")
+                      .trim()
+                      .toLowerCase(),
+                );
+                return {
+                  id: String(s.id ?? `story-${idx}`),
+                  title: s.title,
+                  subtitle: s.subtitle,
+                  rankLabel: s.rankLabel,
+                  thumbnail: resolveMediaUrl(
+                    s.thumbnailImage,
+                    s.thumbnailUrl ||
+                      matchedSeed?.thumbnail ||
+                      homeToppersData.stories[idx]?.thumbnail ||
+                      "/images/thumbnail/akansha_topper.webp",
+                  ),
+                  youtubeEmbedUrl: s.youtubeEmbedUrl || "",
+                  description:
+                    String(
+                      (s as { description?: string }).description || "",
+                    ).trim() ||
+                    matchedSeed?.description ||
+                    "",
+                };
+              })
             : homeToppersData.stories,
       },
       about: {
@@ -533,7 +582,12 @@ function mapTrackFromGlobal(
       Array.isArray(rawBooks) && rawBooks.length > 0
         ? rawBooks.map((item, idx) => {
             const b = item as Record<string, unknown>;
-            const fb = fallback.books[idx];
+            const fb =
+              fallback.books.find(
+                (f) =>
+                  f.id === String(b.itemId || "") ||
+                  f.title === String(b.title || ""),
+              ) ?? fallback.books[idx];
             return {
               id: String(b.itemId || fb?.id || `${prefix}-book-${idx}`),
               unitLabel: String(b.unitLabel || ""),
@@ -674,6 +728,49 @@ async function ensureResourcesPageSeeded(
           patch.ugcMcqs = ugcSeed.ugcMcqs;
         }
 
+        for (const track of ["psir", "ugc", "gs2"] as const) {
+          const fieldKey = `${track}Books` as const;
+          const dbBooks = existing[fieldKey];
+          const seedBooks = resourceTracksData[track].books;
+          if (!Array.isArray(dbBooks) || dbBooks.length === 0) continue;
+
+          let changed = false;
+          const updatedBooks = dbBooks.map((item, idx) => {
+            const b = item as Record<string, unknown>;
+            const seed =
+              seedBooks.find(
+                (s) =>
+                  s.id === String(b.itemId || "") ||
+                  s.title === String(b.title || ""),
+              ) ?? seedBooks[idx];
+            if (!seed) return b;
+
+            const currentPdfUrl = String(b.pdfUrl || "").trim();
+            const currentBadge = String(b.badge || "").trim();
+            const currentPagesHint = String(b.pagesHint || "").trim();
+            const needsPdf = !currentPdfUrl && Boolean(seed.pdfUrl);
+            const needsBadge =
+              (!currentBadge || /^coming\s*soon$/i.test(currentBadge)) &&
+              Boolean(seed.badge);
+            const needsPagesHint =
+              (!currentPagesHint || /^coming\s*soon$/i.test(currentPagesHint)) &&
+              Boolean(seed.pagesHint);
+
+            if (!needsPdf && !needsBadge && !needsPagesHint) return b;
+            changed = true;
+            return {
+              ...b,
+              ...(needsPdf ? { pdfUrl: seed.pdfUrl } : {}),
+              ...(needsBadge ? { badge: seed.badge } : {}),
+              ...(needsPagesHint ? { pagesHint: seed.pagesHint } : {}),
+            };
+          });
+
+          if (changed) {
+            patch[fieldKey] = updatedBooks;
+          }
+        }
+
         if (Object.keys(patch).length > 0) {
           await payload.updateGlobal({
             slug: "resources-page",
@@ -730,7 +827,7 @@ const DEFAULT_AI_HUB_CONTENT: AiPolScienceHubContent = {
   eyebrow: "Shashank Tyagi Sir · Mains Evaluation Framework",
   heading: "Choose your Answer Writing Programme",
   description:
-    "Evaluated on Shashank Tyagi Sir's Mains Framework — point by point against a topper’s script or model framework.",
+    "Evaluated on Shashank Tyagi's Mains Framework — point by point against the model answer framework.",
   dailyBadge: "PSIR · Mentor-Led",
   dailyTitle: "Daily Answer Writing",
   dailyDescription:

@@ -23,6 +23,7 @@ export interface StoryItem {
   rankLabel: string;
   thumbnail: string;
   youtubeEmbedUrl: string;
+  description?: string;
 }
 
 export interface FolderCardItem {
@@ -137,7 +138,8 @@ export const homeToppersData = {
       subtitle: "UPSC CSE 2025",
       rankLabel: "AIR 454",
       thumbnail: "/images/thumbnail/akansha_topper.webp",
-      youtubeEmbedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1",
+      youtubeEmbedUrl: "https://www.youtube.com/watch?v=y9epC2ua2LY",
+      description: "",
     },
     {
       id: "vivek",
@@ -145,7 +147,8 @@ export const homeToppersData = {
       subtitle: "UPSC CSE 2025",
       rankLabel: "AIR 845",
       thumbnail: "/images/thumbnail/vivek_thumbnail.webp",
-      youtubeEmbedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1",
+      youtubeEmbedUrl: "https://www.youtube.com/watch?v=loQhqXX-y0w",
+      description: "",
     },
     {
       id: "topper-view",
@@ -153,7 +156,8 @@ export const homeToppersData = {
       subtitle: "Why they chose the optional",
       rankLabel: "TOPPER VIEW",
       thumbnail: "/images/thumbnail/psir_opt_thumbnail.webp",
-      youtubeEmbedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1",
+      youtubeEmbedUrl: "https://www.youtube.com/shorts/OWNQXegwqFE",
+      description: "",
     },
     {
       id: "student-feedback",
@@ -161,7 +165,95 @@ export const homeToppersData = {
       subtitle: "Student feedback",
       rankLabel: "STUDENT",
       thumbnail: "/images/thumbnail/student_feedback_thumbnail.webp",
-      youtubeEmbedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1",
+      youtubeEmbedUrl: "https://www.youtube.com/shorts/F9d5ICmU0VU",
+      description: "",
+    },
+    {
+      id: "satya-air10",
+      title: "Satya",
+      subtitle: "UPSC IFoS · AIR 10",
+      rankLabel: "AIR 10",
+      thumbnail: "/images/thumbnail/satya_Rank10.webp",
+      youtubeEmbedUrl: "",
+      description:
+        "Satya got All India Rank 10 in recent UPSC IFoS result.\n\nPrepared with Job, managed continuity using Online classes & mentoring support from StudyiqIAS. His mentor Ravi also played crucial role in support like a big brother.\n\nHe was working as Ethical Hacker in Bangalore, before plunging into UPSC prep.",
+    },
+    {
+      id: "abhishek-sharma-air38",
+      title: "Abhishek Sharma",
+      subtitle: "UPSC CSE 2024",
+      rankLabel: "AIR 38",
+      thumbnail: "/images/thumbnail/abhisheksharma_AIR38.webp",
+      youtubeEmbedUrl: "",
+      description:
+        "After two unsuccessful Prelims, finally in merit list among top ranks. Meet Abhishek Sharma, AIR 38, UPSC CSE 2024 results. All set to become IAS.\n\nStudent of Navodaya School, did BTech from NIT Bhopal & 2 year stint as Analyst in Deloitte.\n\nFather is school teacher in Navodaya school itself & mother is home maker. Started preparing for UPSC CSE in graduation itself.",
+    },
+    {
+      id: "shivani-panchal-air53",
+      title: "Shivani Panchal",
+      subtitle: "Serving as SDM · B.Tech Civil",
+      rankLabel: "AIR 53",
+      thumbnail: "/images/thumbnail/shivani_panchal_AIR53.webp",
+      youtubeEmbedUrl: "",
+      description:
+        "“Tumse nhi hoga toh kis se hoga” — someone guiding and motivating throughout the journey, makes difference. Shivani Panchal, AIR 53 and currently serving as SDM, and a B.Tech Civil Engineering graduate, is proof of that.\n\nUPSC is a challenge. Some days you’re pumped, other days the weight of thick books, endless notes, and back-to-back mock tests can really bring you down. The syllabus feels like a mountain, revisions pile up, and there’s always that nagging doubt: “Am I even doing enough?”\n\nBut what actually makes a difference is showing up—day after day. It’s not about finishing every book or scoring 150+ in every mock; it’s about staying in the race, learning from mistakes, and not quitting when it gets hard. Wish you all the best, Shivani. Your hard work pays off today.",
+    },
+    {
+      id: "deeksha-patkar-air88",
+      title: "Deeksha Patkar",
+      subtitle: "AIIMS MBBS · IAS",
+      rankLabel: "AIR 88",
+      thumbnail: "/images/thumbnail/deeksha_patkar_AIR88.webp",
+      youtubeEmbedUrl: "",
+      description:
+        "Meet Deeksha Patkar (AIR 88) — soon to be an IAS officer.\n\nHer journey to the merit list started & completed with us through our P2I GS Foundation Live Batch at StudyiqIAS, where she received classes and personalized mentoring. Her journey demonstrates resilience, discipline, and clarity of purpose.\n\nAn AIIMS MBBS graduate, she missed the merit list last year by just 9 marks, but came back stronger with a simple belief: “Selection na ho toh option hi nahi hai.”\n\nGrateful to have contributed to her success journey. Her hard-work & trusting the process made all the difference.",
+    },
+    {
+      id: "sushree-suvangi-air248",
+      title: "Sushree Suvangi Khuntia",
+      subtitle: "Set to Join IAS · Odisha SPS Rank 97",
+      rankLabel: "AIR 248",
+      thumbnail: "/images/thumbnail/Sushree Suvangi Khuntia_AIR248.webp",
+      youtubeEmbedUrl: "",
+      description:
+        "AIR 248, set to Join IAS. Currently trainee SDM, Odisha State Public Services (Rank 97).\n\nShe has endured lot struggles which many civil services aspirants face but rarely talked about with this genuineness. From struggle in paying school fees Rs 200/- per month, to gender discrimination of such level where girls were not allowed to sit in library so that boys wouldn’t get distracted.\n\nFighting bravely with suicidal thoughts when no hope of success was visible in UPSC journey & finally IAS — set to leave for LBSNAA.",
+    },
+    {
+      id: "ishita-kishore-air1",
+      title: "Ishita Kishore",
+      subtitle: "UPSC CSE Topper",
+      rankLabel: "AIR 1",
+      thumbnail: "/images/thumbnail/AIr1_ishitakishore.webp",
+      youtubeEmbedUrl: "https://www.instagram.com/reel/CsqaBmir-Rh/",
+      description: "",
+    },
+    {
+      id: "kunal-rastogi-air15",
+      title: "Kunal Rastogi",
+      subtitle: "UPSC CSE Topper",
+      rankLabel: "AIR 15",
+      thumbnail: "/images/thumbnail/kunal_rastogi_AIR15.webp",
+      youtubeEmbedUrl: "https://www.instagram.com/reel/C6bp40VPrdQ/",
+      description: "",
+    },
+    {
+      id: "shagun-kumar-air100",
+      title: "Shagun Kumar",
+      subtitle: "UPSC CSE 2024",
+      rankLabel: "AIR 100",
+      thumbnail: "/images/thumbnail/shagunsharma_air100.webp",
+      youtubeEmbedUrl: "https://www.instagram.com/reel/DI29Bp9y2c7/",
+      description:
+        "Cracking UPSC with the PSIR Edge!\n\nShagun Kumar (AIR 100 - UPSC CSE 2024)",
+    },
+    {
+      id: "neelesh-goyal-air77",
+      title: "Neelesh Goyal",
+      subtitle: "UPSC CSE Topper",
+      rankLabel: "AIR 77",
+      thumbnail: "/images/thumbnail/neelesh_goyal_air77.webp",
+      youtubeEmbedUrl: "/images/thumbnail/video/nilesh_goyal-AIR77.mp4",
+      description: "",
     },
   ] satisfies StoryItem[],
 };

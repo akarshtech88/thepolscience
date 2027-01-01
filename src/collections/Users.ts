@@ -6,7 +6,9 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
   },
-  auth: true,
+  auth: {
+    tokenExpiration: 60 * 60 * 24 * 30, // 30 days
+  },
   access: {
     admin: ({ req }) => checkAdminUser(req.user),
   },

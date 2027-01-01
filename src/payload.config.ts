@@ -18,6 +18,7 @@ import { AnswerSubmissions } from './collections/AnswerSubmissions'
 import { UsageCounter } from './collections/UsageCounter'
 import { SupportTickets } from './collections/SupportTickets'
 import { CurrentAffairs } from './collections/CurrentAffairs'
+import { PracticeProgress } from './collections/PracticeProgress'
 import { HomePage } from './globals/HomePage'
 import { ResourcesPage } from './globals/ResourcesPage'
 import { AiPolSciencePage } from './globals/AiPolSciencePage'
@@ -58,6 +59,7 @@ export default buildConfig({
     UserPacks,
     Orders,
     AnswerSubmissions,
+    PracticeProgress,
     UsageCounter,
     SupportTickets,
     CurrentAffairs,

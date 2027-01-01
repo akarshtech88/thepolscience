@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
+import { gsap } from "@/lib/gsap";
 
 function AgencyArrow({ className = "h-3 w-3" }: { className?: string }) {
   return (
@@ -45,6 +46,42 @@ export function GoogleAuthModal() {
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const authBackdropRef = useRef<HTMLDivElement>(null);
+  const authCardRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      if (authBackdropRef.current) {
+        gsap.fromTo(
+          authBackdropRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.25, ease: "power2.out", clearProps: "opacity" },
+        );
+      }
+      if (authCardRef.current) {
+        gsap.fromTo(
+          authCardRef.current,
+          { y: 20, scale: 0.96, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.36,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          },
+        );
+      }
+    });
+
+    return () => ctx.revert();
+  }, [open]);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -102,6 +139,7 @@ export function GoogleAuthModal() {
       onClick={() => setOpen(false)}
     >
       <div
+        ref={authBackdropRef}
         aria-hidden="true"
         style={{
           backdropFilter: "blur(8px)",
@@ -111,6 +149,7 @@ export function GoogleAuthModal() {
       />
 
       <div
+        ref={authCardRef}
         onClick={(e) => e.stopPropagation()}
         className="relative z-10 w-full max-w-[390px] overflow-hidden rounded-[28px] border border-white/80 bg-white/80 p-6 shadow-[0_28px_80px_rgba(15,23,42,0.2)] backdrop-blur-2xl sm:p-7"
       >

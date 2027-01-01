@@ -1,8 +1,5 @@
 import type { Payload } from "payload";
-import {
-  evaluateAnswer,
-  runDeterministicRubricFallback,
-} from "./evaluator";
+import { evaluateAnswer } from "./evaluator";
 
 function getMaxConcurrency(): number {
   const val = Number(process.env.AI_MAX_CONCURRENCY || 10);
@@ -275,24 +272,18 @@ export async function processSubmission(
       tokensOutput = aiOut.tokensOutput;
       attempts = (existing.attempts ?? 0) + aiOut.attempts;
     } catch (aiErr) {
-      if (existing.mode === "type") {
-        outputResult = runDeterministicRubricFallback(evalInput);
-        modelUsed = "rubric-engine";
-      } else {
-        await payload.update({
-          collection: "answer-submissions",
-          id: submissionId,
-          data: {
-            status: "failed",
-            errorMessage:
-              aiErr instanceof Error
-                ? aiErr.message
-                : "Evaluation failed. Please try again.",
-          },
-          overrideAccess: true,
-        });
-        return;
-      }
+      console.error("[AI PolScience] Evaluation failed:", aiErr);
+      await payload.update({
+        collection: "answer-submissions",
+        id: submissionId,
+        data: {
+          status: "failed",
+          errorMessage:
+            "Evaluation service is temporarily busy. Please try again in a moment.",
+        },
+        overrideAccess: true,
+      });
+      return;
     }
 
     // Deduct 1 question credit ONLY when status becomes evaluated

@@ -1,4 +1,5 @@
 import type { Payload } from "payload";
+import psirPyqQuestions from "@/data/psirPyqQuestions.json";
 
 let seedPromise: Promise<void> | null = null;
 
@@ -442,6 +443,7 @@ export async function ensureAiPolScienceSeeded(payload: Payload): Promise<void> 
           }),
         ]);
       }
+      await ensurePsirPyqsSeeded(payload);
     } catch (err) {
       seedPromise = null;
       console.error("Failed to seed AI PolScience data:", err);
@@ -449,4 +451,83 @@ export async function ensureAiPolScienceSeeded(payload: Payload): Promise<void> 
   })();
 
   return seedPromise;
+}
+
+interface PyqSeedItem {
+  year: string;
+  topicKey: string;
+  paper: string;
+  qLabel: string;
+  questionText: string;
+  maxMarks: number;
+  wordLimit: number;
+  modelAnswer: string;
+}
+
+async function ensurePsirPyqsSeeded(payload: Payload): Promise<void> {
+  const existingPsirRes = await payload.find({
+    collection: "answer-questions",
+    where: { track: { equals: "psir" } },
+    limit: 1000,
+    overrideAccess: true,
+  });
+
+  if (existingPsirRes.totalDocs >= 400) return;
+
+  const topicsRes = await payload.find({
+    collection: "answer-topics",
+    where: { track: { equals: "psir" } },
+    sort: "sortOrder",
+    limit: 20,
+    overrideAccess: true,
+  });
+
+  const topicMap = new Map<string, number>();
+  for (const t of topicsRes.docs) {
+    const label = String(t.label || "");
+    if (/Paper\s*1.*Sec\s*A/i.test(label)) topicMap.set("p1-a", t.id);
+    else if (/Paper\s*1.*Sec\s*B/i.test(label)) topicMap.set("p1-b", t.id);
+    else if (/Paper\s*2.*Sec\s*A/i.test(label)) topicMap.set("p2-a", t.id);
+    else if (/Paper\s*2.*Sec\s*B/i.test(label)) topicMap.set("p2-b", t.id);
+  }
+
+  if (topicMap.size < 4) return;
+
+  const existingKeys = new Set(
+    existingPsirRes.docs.map(
+      (q) =>
+        `${String(q.paper || "").trim()}::${String(q.questionText || "")
+          .trim()
+          .toLowerCase()}`,
+    ),
+  );
+
+  const items = psirPyqQuestions as PyqSeedItem[];
+  const toInsert = items.filter((item) => {
+    const key = `${item.paper.trim()}::${item.questionText.trim().toLowerCase()}`;
+    return !existingKeys.has(key) && topicMap.has(item.topicKey);
+  });
+
+  const BATCH_SIZE = 10;
+  for (let i = 0; i < toInsert.length; i += BATCH_SIZE) {
+    const chunk = toInsert.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      chunk.map((item) =>
+        payload.create({
+          collection: "answer-questions",
+          overrideAccess: true,
+          data: {
+            track: "psir",
+            topic: topicMap.get(item.topicKey)!,
+            questionText: item.questionText,
+            paper: item.paper,
+            maxMarks: item.maxMarks,
+            wordLimit: item.wordLimit,
+            modelAnswer: item.modelAnswer,
+            isActive: true,
+          },
+        }),
+      ),
+    );
+  }
 }
