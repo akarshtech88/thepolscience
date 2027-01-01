@@ -252,7 +252,7 @@ export const homeToppersData = {
       subtitle: "UPSC CSE Topper",
       rankLabel: "AIR 77",
       thumbnail: "/images/thumbnail/neelesh_goyal_air77.webp",
-      youtubeEmbedUrl: "/images/thumbnail/video/nilesh_goyal-AIR77.mp4",
+      youtubeEmbedUrl: "/images/thumbnail/video/nilesh_.mp4",
       description: "",
     },
   ] satisfies StoryItem[],
